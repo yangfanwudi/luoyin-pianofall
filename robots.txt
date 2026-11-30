@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yangfanwudi.github.io/luoyin-pianofall/sitemap.xml
+Sitemap: https://piano.vocabfan.online/sitemap.xml

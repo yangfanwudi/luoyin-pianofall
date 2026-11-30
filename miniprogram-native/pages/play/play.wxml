@@ -1,0 +1,106 @@
+<view class="page">
+  <canvas type="2d" id="stage" class="stage"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchEnd"></canvas>
+
+  <view class="canvas-error" wx:if="{{canvasError}}">画布初始化失败，请退出重进</view>
+
+  <view class="hud" style="padding-top:{{safeTop}}px;padding-right:{{safeRight}}px">    <view class="brand">落音</view>
+    <view class="song">{{songTitle}}</view>
+
+    <view class="tabs" wx:if="{{!playing}}">
+      <view class="tab {{mode === 'free' ? 'on' : ''}}" bindtap="setModeFree">自由</view>
+      <view class="tab {{mode === 'practice' ? 'on' : ''}}" bindtap="setModePractice">演奏</view>
+    </view>
+
+    <view class="stats" wx:if="{{playing}}">
+      <view class="stat"><text class="k">分数</text><text class="v">{{score}}</text></view>
+      <view class="stat"><text class="k">连击</text><text class="v">{{combo}}</text></view>
+      <view class="stat"><text class="k">准确率</text><text class="v">{{acc}}%</text></view>
+    </view>
+
+    <view class="spacer"></view>
+
+    <view class="btn" bindtap="openLibrary">曲库</view>
+    <view class="btn" bindtap="openSettings">设置</view>
+    <view class="btn hot" wx:if="{{playing}}" bindtap="exitPractice">退出</view>
+  </view>
+
+  <!-- 曲库 -->
+  <view class="overlay" wx:if="{{libraryOpen}}" catchtap="closeLibrary">
+    <view class="panel" catchtap="noop">
+      <view class="panel-head">
+        <text class="panel-title">曲库 · {{songs.length}} 首</text>
+        <view class="chip {{level === 'all' ? 'on' : ''}}" data-level="all" bindtap="setLevel">全部</view>
+        <view class="chip {{level === '1' ? 'on' : ''}}" data-level="1" bindtap="setLevel">新手</view>
+        <view class="chip {{level === '2' ? 'on' : ''}}" data-level="2" bindtap="setLevel">进阶</view>
+        <view class="chip {{level === '3' ? 'on' : ''}}" data-level="3" bindtap="setLevel">高手</view>
+        <view class="chip {{level === 'fav' ? 'on' : ''}}" data-level="fav" bindtap="setLevel">收藏</view>
+        <view class="spacer"></view>
+        <view class="close" bindtap="closeLibrary">✕</view>
+      </view>
+
+      <input class="search" placeholder="搜索曲名 / 作曲者" placeholder-class="ph"
+        value="{{keyword}}" bindinput="onSearch" confirm-type="search" />
+
+      <scroll-view scroll-y class="song-scroll">
+        <view class="song-row" wx:for="{{songs}}" wx:key="id" data-id="{{item.id}}" bindtap="pickSong">
+          <view class="s-main">
+            <text class="s-title">{{item.title}}</text>
+            <text class="s-sub">{{item.composer}}</text>
+          </view>
+          <text class="s-meta">{{item.levelText}}{{item.durText ? ' · ' + item.durText : ''}}</text>
+          <text class="star {{item.fav ? 'on' : ''}}" data-id="{{item.id}}" catchtap="toggleFav">{{item.fav ? '★' : '☆'}}</text>
+        </view>
+        <view class="empty" wx:if="{{songs.length === 0}}">没有匹配的曲目</view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 设置 -->
+  <view class="overlay" wx:if="{{settingsOpen}}" catchtap="closeSettings">
+    <view class="panel small" catchtap="noop">
+      <view class="panel-head">
+        <text class="panel-title">演奏设置</text>
+        <view class="spacer"></view>
+        <view class="close" bindtap="closeSettings">✕</view>
+      </view>
+
+      <picker range="{{noteSystems}}" value="{{noteSystemIndex}}" bindchange="onNoteSystem">
+        <view class="set-row">
+          <text>音名</text>
+          <text class="val">{{noteSystems[noteSystemIndex]}} ›</text>
+        </view>
+      </picker>
+
+      <view class="set-row column">
+        <view class="set-label"><text>音量</text><text class="val">{{volume}}</text></view>
+        <slider min="0" max="100" value="{{volume}}" activeColor="#f5a623" backgroundColor="rgba(255,255,255,0.14)" block-size="16" bindchange="onVolume" />
+      </view>
+
+      <view class="set-row column">
+        <view class="set-label"><text>A4 基准</text><text class="val">{{a4}} Hz</text></view>
+        <slider min="430" max="450" value="{{a4}}" activeColor="#f5a623" backgroundColor="rgba(255,255,255,0.14)" block-size="16" bindchange="onA4" />
+      </view>
+
+      <view class="hint" wx:if="{{!audioOk}}">当前微信版本不支持 WebAudio，弹奏可能没有声音。</view>
+      <view class="hint">所有设置只保存在本机；曲目均为公有领域作品或本项目简化编配。</view>
+    </view>
+  </view>
+
+  <!-- 结算 -->
+  <view class="overlay" wx:if="{{resultOpen}}" catchtap="closeResult">
+    <view class="result" catchtap="noop">
+      <view class="r-title">{{result.title}}</view>
+      <view class="r-score">{{result.score}}</view>
+      <view class="r-line">准确率 {{result.acc}}% · 最高连击 {{result.maxCombo}}</view>
+      <view class="r-line dim">Perfect {{result.perfect}} · Good {{result.good}} · Miss {{result.miss}}</view>
+      <view class="r-actions">
+        <button class="btn" bindtap="retryPractice">再来一遍</button>
+        <button class="btn hot" open-type="share">分享成绩</button>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,8 @@
+{
+  "navigationStyle": "custom",
+  "disableScroll": true,
+  "pageOrientation": "landscape",
+  "backgroundColor": "#0a0a0f",
+  "backgroundColorTop": "#0a0a0f",
+  "backgroundColorBottom": "#0a0a0f"
+}

@@ -19,6 +19,8 @@
     <meta property="og:image" content="https://piano.vocabfan.online/assets/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:alt" content="落音 PianoFall 封面：钢琴键图案，标题「让不会弹钢琴的人，也能弹出一首像样的曲子」">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="落音 PianoFall · 在线钢琴与智能练习">
     <meta name="twitter:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、95 首公有领域曲目、本地音频伴奏与智能扒谱。">
@@ -97,20 +99,39 @@
             color: rgba(255,255,255,0.6);
         }
 
+        /* 滑杆命中区 24px（触摸目标下限），轨道视觉仍为 4px 细条 */
         .control-group input[type="range"] {
             -webkit-appearance: none;
             appearance: none;
             width: 100px;
+            height: 24px;
+            background: transparent;
+            outline: none;
+        }
+        .control-group input[type="range"]::-webkit-slider-runnable-track {
             height: 4px;
             background: rgba(255,255,255,0.15);
             border-radius: 2px;
-            outline: none;
         }
 
         .control-group input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             width: 14px;
             height: 14px;
+            margin-top: -5px;
+            border-radius: 50%;
+            background: #f5af19;
+            cursor: pointer;
+        }
+        .control-group input[type="range"]::-moz-range-track {
+            height: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+        }
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border: none;
             border-radius: 50%;
             background: #f5af19;
             cursor: pointer;
@@ -468,6 +489,35 @@
 
         .bpm-wrap input {
             width: 120px;
+            height: 24px;
+            background: transparent;
+        }
+        .bpm-wrap input::-webkit-slider-runnable-track {
+            height: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+        }
+        .bpm-wrap input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            margin-top: -5px;
+            border-radius: 50%;
+            background: #f5af19;
+            cursor: pointer;
+        }
+        .bpm-wrap input::-moz-range-track {
+            height: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+        }
+        .bpm-wrap input::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border: none;
+            border-radius: 50%;
+            background: #f5af19;
+            cursor: pointer;
         }
 
         #bpmValue {
@@ -928,6 +978,35 @@
 
         .play-rate-row input[type="range"] {
             width: 140px;
+            height: 24px;
+            background: transparent;
+        }
+        .play-rate-row input[type="range"]::-webkit-slider-runnable-track {
+            height: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+        }
+        .play-rate-row input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            margin-top: -5px;
+            border-radius: 50%;
+            background: #f5af19;
+            cursor: pointer;
+        }
+        .play-rate-row input[type="range"]::-moz-range-track {
+            height: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+        }
+        .play-rate-row input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border: none;
+            border-radius: 50%;
+            background: #f5af19;
+            cursor: pointer;
         }
 
         .play-rate-row #playRateValue {
@@ -1049,9 +1128,11 @@
             padding: 16px 20px 4px;
         }
 
-        .app-intro-copy b {
+        .app-intro-copy h1 {
             display: block;
+            margin: 0;
             font-size: 17px;
+            font-weight: 700;
             color: rgba(255,255,255,0.9);
             letter-spacing: 0.2px;
         }
@@ -1557,6 +1638,16 @@
 
         .modal-backdrop[hidden] { display: none; }
 
+        /* 设置弹窗内的滑杆：24px 命中区，4px 视觉轨道 */
+        .modal input[type="range"] {
+            height: 24px;
+            background: transparent;
+        }
+        .modal input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
+        .modal input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #f5af19; cursor: pointer; }
+        .modal input[type="range"]::-moz-range-track { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
+        .modal input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: #f5af19; cursor: pointer; }
+
         .modal {
             width: min(620px, 100%);
             max-height: min(86vh, 860px);
@@ -1627,6 +1718,52 @@
             padding: 7px 9px;
             font-size: 13px;
             outline: none;
+        }
+
+        /* ===== v4.16 标准音参考面板（设置 → 音准） ===== */
+        .ref-tone-ctrl {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .ref-tone-ctrl .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .ref-tone-readout {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.07);
+            font-size: 12px;
+            color: rgba(255,255,255,0.66);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.7;
+        }
+
+        .ref-tone-readout b { color: #f5af19; font-weight: 600; }
+
+        .ref-tone-state {
+            margin-top: 6px;
+            font-size: 11px;
+            color: rgba(255,255,255,0.38);
+        }
+
+        .ref-tone-state.on { color: #4ade80; }
+
+        .ref-tone-state.on::before {
+            content: '●';
+            margin-right: 5px;
+            animation: refTonePulse 1.1s ease-in-out infinite;
+        }
+
+        @keyframes refTonePulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
         }
 
         .toggle {
@@ -1802,7 +1939,11 @@
             flex-wrap: wrap;
         }
 
-        .audio-dock input[type="range"] { width: 80px; }
+        .audio-dock input[type="range"] { width: 80px; height: 24px; background: transparent; }
+        .audio-dock input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
+        .audio-dock input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #f5af19; cursor: pointer; }
+        .audio-dock input[type="range"]::-moz-range-track { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
+        .audio-dock input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: #f5af19; cursor: pointer; }
         .audio-dock .dock-time { font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.45); font-size: 11px; }
 
         .audio-dock .dock-progress {
@@ -1851,7 +1992,7 @@
             color: rgba(255,255,255,0.3);
         }
 
-        .site-footer a { color: rgba(245,175,25,0.7); text-decoration: none; }
+        .site-footer a { color: rgba(245,175,25,0.7); text-decoration: none; display: inline-block; padding: 4px 2px; }
         .site-footer a:hover { text-decoration: underline; }
 
         .share-canvas {
@@ -1914,9 +2055,9 @@
             .difficulty-switch button { padding: 3px 8px; font-size: 11px; }
 
             .app-main { flex: 1 1 auto; min-height: 0; justify-content: flex-start; }
-            /* 自由演奏与演奏中内容不满一屏，整体垂直居中，键床不会悬在半空 */
-            body[data-mode="free"] .app-main,
-            body.is-playing .app-main { justify-content: center; }
+            /* 键床贴底：模式标签留在顶部，控件与琴键一起沉到屏幕最下方 */
+            .app-main > .controls { margin-top: auto; margin-bottom: auto; }
+            .app-main > .tutor-panel { margin-top: auto; }
 
             /* 横屏只保留：模式标签 / 选曲或控件 / 键床 */
             .app-intro,
@@ -1948,15 +2089,15 @@
             .piano-container {
                 flex: 0 0 auto;
                 width: calc(100% - 12px);
-                margin: 2px auto;
-                padding: 6px 8px 8px;
+                margin: 0 auto;
+                padding: 6px 8px 4px;
                 overflow: hidden;
                 display: flex;
                 flex-direction: column;
             }
-            /* 键床定高：200px 更接近真钢琴比例，不再拉成细长条 */
+            /* 键床定高：160px 更接近手机钢琴的短键，不再拉成细长条 */
             .piano-wrap {
-                height: 200px;
+                height: 160px;
                 width: 100%;
                 min-width: 0;
             }
@@ -1971,6 +2112,14 @@
                 min-height: 96px;
             }
             body[data-mode="tutor"]:not(.is-playing) .piano-wrap { height: 100%; }
+            /* 和弦/伴奏面板更高：同样允许键床收缩，避免被裁掉 */
+            body[data-mode="chord"] .piano-container,
+            body[data-mode="backing"] .piano-container {
+                flex: 1 1 auto;
+                min-height: 96px;
+            }
+            body[data-mode="chord"] .piano-wrap,
+            body[data-mode="backing"] .piano-wrap { height: 100%; }
             .key-white {
                 width: calc((100% - 42px) / 21);
                 height: 100%;
@@ -2038,12 +2187,25 @@
             .practice-picks { gap: 6px; }
             .practice-pick { padding: 8px 9px; }
         }
+
+        /* 减弱动效：系统开启「减少动态效果」时停用装饰性动画/过渡，
+           演奏判定等状态变化仍以颜色即时反馈，不依赖位移动画 */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
     </style>
 </head>
 <body>
     <nav class="topbar">
         <a class="brand" href="./" aria-label="落音 PianoFall 首页">
-            <img src="assets/favicon.svg" alt="">
+            <img src="assets/favicon.svg" alt="" width="18" height="18" loading="eager" aria-hidden="true">
             <b>落音</b><em>PianoFall</em>
         </a>
         <div class="topbar-actions">
@@ -2060,7 +2222,7 @@
     <div class="app-main">
         <div class="app-intro">
             <div class="app-intro-copy">
-                <b>点一下琴键，直接开始</b>
+                <h1>点一下琴键，直接开始</h1>
                 <span>95 首公有领域曲目 · 本地音频不上传 · 可安装到桌面</span>
             </div>
             <button class="icon-btn install-btn" id="installBtn" type="button" hidden>安装 App</button>
@@ -2274,7 +2436,9 @@
             曲目均为公有领域作品/民歌，古典曲目为本项目简化编配或主题片段。<br>
             本地音频只在你的浏览器内解码，不会上传；Basic Pitch 扒谱同样在本机运行。<br>
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
-            · 落音 PianoFall v4.13
+            · <a href="about.html">关于</a>
+            · <a href="privacy.html">隐私说明</a>
+            · 落音 PianoFall v4.16
         </footer>
     </div>
 
@@ -2344,6 +2508,24 @@
                         <button class="btn" id="playScaleBtn" type="button">C 大调音阶</button>
                     </div>
                 </div>
+
+                <!-- v4.16 标准音参考：纯正弦，可播放/停止，实时显示音名 / 音组 / MIDI / 频率 -->
+                <div class="setting-row ref-tone-panel">
+                    <div>标准音参考
+                        <span class="desc">纯正弦参考音，受音量滑杆控制；默认 A4 = 440Hz。</span>
+                    </div>
+                    <div class="ref-tone-ctrl">
+                        <select id="refNoteSelect" aria-label="参考音音符"></select>
+                        <select id="refOctaveSelect" aria-label="参考音八度"></select>
+                        <button class="btn" id="refTonePlay" type="button">播放</button>
+                        <button class="btn" id="refToneStop" type="button" disabled>停止</button>
+                    </div>
+                </div>
+                <div class="ref-tone-readout" id="refToneReadout">
+                    <span id="refNameSci">A4</span> · <span id="refNameCn">小字一组 a1</span>
+                    · MIDI <b id="refMidi">69</b> · <b id="refFreq">440.00</b> Hz
+                </div>
+                <div class="ref-tone-state" id="refToneState" role="status" aria-live="polite">未播放</div>
             </div>
 
             <div class="modal-section">
@@ -2539,6 +2721,144 @@
         // 音符频率计算：十二平均律，A4 可在设置里校准（默认 440Hz）
         const NOTE_NAMES = Luoyin.NOTE_NAMES;
 
+        // ================================================================
+        // ========== v4.16 标准音参考发生器（设置 → 音准） ===============
+        // ================================================================
+        // 契约：
+        // 1. 唯一句柄 refTone —— 连点播放只会有一个声源，停止可回收；
+        // 2. 频率只走 Luoyin.frequency(note, octave, appSettings.a4)，不另写公式；
+        // 3. 只接 masterGain（受现有音量滑杆控制），不新建 AudioContext、不直连 destination；
+        // 4. createRefToneVoice 同时被离线信号测试复用 —— 测试测的就是这条真实代码路径。
+        const REF_TONE_LEVEL = 0.25;
+        let refTone = null;
+
+        function createRefToneVoice(ctx, freq) {
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';                      // plan §E：默认正弦波
+            osc.frequency.value = freq;
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            return { osc: osc, gain: gain };
+        }
+
+        function refToneSelection() {
+            const noteSel = document.getElementById('refNoteSelect');
+            const octSel = document.getElementById('refOctaveSelect');
+            const note = noteSel && noteSel.value ? noteSel.value : 'A';
+            const octave = octSel && octSel.value ? parseInt(octSel.value, 10) : 4;
+            return { note: note, octave: octave };
+        }
+
+        function setRefToneUi() {
+            const playing = !!refTone;
+            const playBtn = document.getElementById('refTonePlay');
+            const stopBtn = document.getElementById('refToneStop');
+            const stateEl = document.getElementById('refToneState');
+            if (playBtn) playBtn.disabled = playing;
+            if (stopBtn) stopBtn.disabled = !playing;
+            if (stateEl) {
+                stateEl.classList.toggle('on', playing);
+                stateEl.textContent = playing
+                    ? '播放中 · ' + refTone.freq.toFixed(2) + ' Hz（' + refTone.note + refTone.octave + '）'
+                    : '未播放';
+            }
+        }
+
+        function updateRefToneReadout() {
+            const sel = refToneSelection();
+            const midi = Luoyin.noteToMidi(sel.note, sel.octave);
+            const freq = Luoyin.frequency(sel.note, sel.octave, appSettings.a4);
+            const sci = document.getElementById('refNameSci');
+            const cn = document.getElementById('refNameCn');
+            const midiEl = document.getElementById('refMidi');
+            const freqEl = document.getElementById('refFreq');
+            if (sci) sci.textContent = Luoyin.noteLabel(sel.note, sel.octave, 'scientific');
+            if (cn) {
+                cn.textContent = Luoyin.groupName(sel.octave) + ' ' +
+                    Luoyin.noteLabel(sel.note, sel.octave, 'chinese');
+            }
+            if (midiEl) midiEl.textContent = (midi === null ? '—' : midi);
+            if (freqEl) freqEl.textContent = isFinite(freq) ? freq.toFixed(2) : '—';
+            setRefToneUi();
+        }
+
+        // 选项按当前音名体系重建：下拉里只放"音级名"，八度交给旁边的音组下拉，
+        // 避免出现「c1 + 小字组」这种自相矛盾的组合
+        function refreshRefToneOptions() {
+            const noteSel = document.getElementById('refNoteSelect');
+            const octSel = document.getElementById('refOctaveSelect');
+            if (!noteSel || !octSel) return;
+            const keep = NOTE_NAMES.indexOf(noteSel.value) >= 0 ? noteSel.value : 'A';
+            noteSel.innerHTML = '';
+            NOTE_NAMES.forEach(n => {
+                const pcName = noteSystem === 'chinese' ? Luoyin.noteLabel(n, 3, 'chinese')
+                    : noteSystem === 'solfege' ? (Luoyin.SOLFEGE[n] || n)
+                        : n;
+                const opt = document.createElement('option');
+                opt.value = n;
+                opt.textContent = pcName + '（' + n + '）';
+                noteSel.appendChild(opt);
+            });
+            noteSel.value = keep;
+            if (!octSel.options.length) {
+                [3, 4, 5].forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.value = String(o);
+                    opt.textContent = Luoyin.groupName(o);
+                    octSel.appendChild(opt);
+                });
+                octSel.value = '4';
+            } else {
+                Array.prototype.forEach.call(octSel.options, opt => {
+                    opt.textContent = Luoyin.groupName(parseInt(opt.value, 10));
+                });
+            }
+            updateRefToneReadout();
+        }
+
+        function stopRefTone() {
+            if (!refTone) return;
+            const tone = refTone;
+            refTone = null;
+            try {
+                const t = audioCtx.currentTime;
+                tone.osc.onended = function () {
+                    try { tone.osc.disconnect(); } catch (e) {}
+                    try { tone.gain.disconnect(); } catch (e) {}
+                };
+                tone.gain.gain.cancelScheduledValues(t);
+                tone.gain.gain.setValueAtTime(Math.max(0.0001, tone.gain.gain.value), t);
+                tone.gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+                tone.osc.stop(t + 0.08);
+            } catch (e) {
+                try { tone.osc.disconnect(); } catch (e2) {}
+                try { tone.gain.disconnect(); } catch (e2) {}
+            }
+            setRefToneUi();
+        }
+
+        function playRefTone() {
+            initAudio();
+            if (!audioCtx || !masterGain) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const sel = refToneSelection();
+            const freq = Luoyin.frequency(sel.note, sel.octave, appSettings.a4);
+            if (!isFinite(freq) || freq <= 0) return;
+            stopRefTone();                                  // 连点不叠加声源
+            const voice = createRefToneVoice(audioCtx, freq);
+            const t = audioCtx.currentTime;
+            voice.gain.gain.setValueAtTime(0.0001, t);
+            voice.gain.gain.linearRampToValueAtTime(REF_TONE_LEVEL, t + 0.02);
+            voice.gain.connect(masterGain);
+            voice.osc.start(t);
+            refTone = {
+                note: sel.note, octave: sel.octave,
+                midi: Luoyin.noteToMidi(sel.note, sel.octave),
+                freq: freq, osc: voice.osc, gain: voice.gain, startedAt: t
+            };
+            setRefToneUi();
+        }
+
         function getFrequency(note, octave) {
             return Luoyin.frequency(note, octave, appSettings.a4);
         }
@@ -2572,6 +2892,12 @@
             }
 
             const freq = getFrequency(note, octave);
+            // 非法音名 / 非法八度会返回 NaN，直接喂给 AudioParam.frequency 会抛异常，
+            // 这里先挡掉（error.md E013：以前非法音名会静默变成 MIDI 0 的 8.17Hz）
+            if (!isFinite(freq) || freq <= 0) {
+                console.warn('[luoyin] 非法音名，已跳过发声:', note, octave);
+                return;
+            }
 
             // 和声/伴奏音符的单音电平。混音惯例：伴奏整体要比主旋律低 6~10 dB，
             // 而 2 个音的曲目和声 / 3 个音的和弦垫会叠加，所以单音要压到旋律的
@@ -2714,9 +3040,54 @@
         }
 
         function changeOctave(delta) {
+            // 演奏中锁死八度：曲目的方块位置、幽灵手补音、和弦垫都按「按键=发声」
+            // 对齐，中途换窗会让方块落到另一个八度的键上（v4.16 契约）
+            if (play.active) {
+                showToast('演奏中不切换八度，先退出练习');
+                return;
+            }
             const newOctave = baseOctave + delta;
             if (newOctave < 1 || newOctave + OCTAVE_COUNT - 1 > 7) return;
             baseOctave = newOctave;
+            updateRangeNote();
+            buildPiano();
+        }
+
+        // ========== v4.16 显示 ↔ 发声的八度统一 ==========
+        // 曲目音符可能落在当前三个八度窗口之外（用户切过八度）。以下两个函数是
+        // 唯一判定口径：方块画在哪个键、幽灵手/和弦垫按哪个八度发声，全部走它们，
+        // 避免"看到 C3、听到 C5"这类错位（error.md E012 同类教训）。
+
+        // 把音符解析到本页真实的键上；找不到同音名键时返回原八度
+        function playOctaveFor(note, octave) {
+            if (keyElements.has(`${note}${octave}`)) return octave;
+            for (let o = baseOctave; o < baseOctave + OCTAVE_COUNT; o++) {
+                if (keyElements.has(`${note}${o}`)) return o;
+            }
+            return octave;
+        }
+
+        // 开始曲目前把八度窗口挪到能覆盖整首曲（含和声垫）的位置，
+        // 这样绝大多数情况下根本不会触发 playOctaveFor 的兜底
+        function ensureRangeCovers(song) {
+            const octs = [];
+            (song.notes || []).forEach(n => {
+                if (n && n[0] && typeof n[1] === 'number') octs.push(n[1]);
+            });
+            (song.harmony || []).forEach(h => {
+                (h.notes || []).forEach(n => {
+                    if (n && n[0] && typeof n[1] === 'number') octs.push(n[1]);
+                });
+            });
+            if (!octs.length) return;
+            const lo = Math.min.apply(null, octs);
+            const hi = Math.max.apply(null, octs);
+            // 曲目本身跨超过 3 个八度：窗口无法覆盖，交给 playOctaveFor 兜底
+            if (hi - lo > OCTAVE_COUNT - 1) return;
+            let next = Math.max(hi - (OCTAVE_COUNT - 1), Math.min(baseOctave, lo));
+            next = Math.max(1, Math.min(5, next));
+            if (next === baseOctave) return;
+            baseOctave = next;
             updateRangeNote();
             buildPiano();
         }
@@ -2769,7 +3140,10 @@
                 noteName.textContent = Luoyin.noteLabel(wn.note, wn.octave, noteSystem);
                 key.appendChild(noteName);
                 if (wn.note === 'C' && wn.octave === 4) key.classList.add('central-c');
-                if (wn.note === 'C' && wn.octave === 4) key.setAttribute('aria-label', '中央C');
+                if (wn.note === 'C' && wn.octave === 4) {
+                    key.setAttribute('role', 'button');
+                    key.setAttribute('aria-label', '中央C');
+                }
 
                 pianoEl.appendChild(key);
                 keyElements.set(wn.noteId, key);
@@ -3489,6 +3863,9 @@
                 }
                 releaseSustainedNotes();
             }
+
+            // 标准音参考（设置里的试听正弦音）也跟着收掉
+            stopRefTone();
         }
 
         // ================================================================
@@ -3545,19 +3922,21 @@
         }
 
         // 副入口：琴键根音自动补音
+        // v4.16：半音换算改走 Luoyin.noteToMidi / midiToNote（音高单一真源），
+        // 不再自己写 octave*12+idx 这套第二套算法
         function fillChordForRoot(noteId, note, octave) {
             const intervals = ROOT_INTERVALS[note];
             if (!intervals) return;
+            const baseMidi = Luoyin.noteToMidi(note, octave);
+            if (baseMidi === null) return;
             releaseRootExtras(noteId);
-            const base = octave * 12 + NOTE_NAMES.indexOf(note);
             const extras = [];
             intervals.forEach(step => {
-                const abs = base + step;
-                const extraNote = NOTE_NAMES[abs % 12];
-                const extraOctave = Math.floor(abs / 12);
-                const extraId = `${extraNote}${extraOctave}`;
+                const abs = baseMidi + step;
+                const n = Luoyin.midiToNote(abs);
+                const extraId = `${n.note}${n.octave}`;
                 extras.push(extraId);
-                pressKey(extraId, extraNote, extraOctave, true);
+                pressKey(extraId, n.note, n.octave, true);
             });
             rootExtraNotes.set(noteId, extras);
         }
@@ -3906,7 +4285,10 @@
             // 否则桌面端 padding / 手机端滚动会让方块和琴键错位。
             layer.style.width = Math.ceil(pianoRect.width) + 'px';
             play.events.forEach(ev => {
-                const keyEl = guideKeyElFor(ev.note, ev.octave);
+                // playOctave 是 startGuide 时解析好的「真实落键八度」，
+                // 位置与文字都用它，保证看到的就是听到的
+                const octave = ev.playOctave || ev.octave;
+                const keyEl = guideKeyElFor(ev.note, octave);
                 let leftPct = 0;
                 let widthPct = 100 / (OCTAVE_COUNT * 7) * 0.9;
                 if (keyEl) {
@@ -3920,8 +4302,8 @@
                 el.style.width = widthPct + '%';
                 el.style.height = PLAY_BLOCK_H + 'px';
                 el.style.visibility = 'hidden';
-                const letter = keyLetterFor(ev.note, ev.octave);
-                const noteText = Luoyin.noteLabel(ev.note, ev.octave, noteSystem);
+                const letter = keyLetterFor(ev.note, octave);
+                const noteText = Luoyin.noteLabel(ev.note, octave, noteSystem);
                 el.innerHTML = letter
                     ? `<span class="fn-key">${letter}</span><span class="fn-name">${noteText}</span>`
                     : `<span class="fn-key" style="font-size:12px">${noteText}</span>`;
@@ -3998,10 +4380,11 @@
             if (!play.active) return;
             const started = [];
             ev.notes.forEach(([note, octave]) => {
-                const id = `${note}${octave}`;
+                const oct = playOctaveFor(note, octave);
+                const id = `${note}${oct}`;
                 if (activeNotes.has(id)) return; // 与旋律共用同一 ID 时让位
                 activeHarmonyNotes.add(id);
-                pressKey(id, note, octave, true);
+                pressKey(id, note, oct, true);
                 started.push(id);
             });
             if (!started.length) return;
@@ -4030,11 +4413,13 @@
         // 歌永远完整。补的音走 activeHarmonyNotes 生命周期，用户再按同音名按 E008 抢占规则
         // 抢回旋律级——失败不会被惩罚成"歌断了"，只是"这段我没赶上"
         function scheduleGhostNote(ev) {
-            const id = `${ev.note}${ev.octave}`;
+            // 用事件解析后的真实落键八度发声，和方块所在的键完全一致
+            const ghostOctave = ev.playOctave || ev.octave;
+            const id = `${ev.note}${ghostOctave}`;
             setTimeout(() => {
                 if (!play.active || activeNotes.has(id)) return;
                 activeHarmonyNotes.add(id);
-                playNote(id, ev.note, ev.octave, true);
+                playNote(id, ev.note, ghostOctave, true);
                 harmonyTimeouts.push(setTimeout(() => {
                     if (activeHarmonyNotes.delete(id)) releaseScheduledNote(id);
                 }, Math.max(150, (ev.dur || 1) * play.beatMs * 0.9)));
@@ -4275,6 +4660,9 @@
             stopAll();
             const song = SONGS[index];
             if (!song) return;
+            // 先把八度窗口挪到能覆盖整首曲的位置，再做事件表：
+            // 之后每个事件的 playOctave 就是它真实落到的键，方块位置/文字/发声同源
+            ensureRangeCovers(song);
             initAudio();
             if (audioCtx.state === 'suspended') audioCtx.resume();
             const cfg = Luoyin.difficultyConfig(difficultyLevel);
@@ -4294,6 +4682,7 @@
                 const dur = item[2] || 1;
                 if (item[0]) {
                     play.events.push({ idx: i, note: item[0], octave: item[1],
+                                       playOctave: playOctaveFor(item[0], item[1]),
                                        beat, dur, time: 0, judged: null, el: null });
                 }
                 beat += dur;
@@ -4324,14 +4713,8 @@
 
         function highlightTarget(note, octave) {
             clearTargetHighlight();
-            let el = keyElements.get(`${note}${octave}`);
-            if (!el) {
-                // 高音区键盘够不到，退到当前琴键范围内同音名的键
-                for (let o = baseOctave; o < baseOctave + OCTAVE_COUNT; o++) {
-                    el = keyElements.get(`${note}${o}`);
-                    if (el) break;
-                }
-            }
+            // 与方块、幽灵手同一个八度解析口径
+            const el = keyElements.get(`${note}${playOctaveFor(note, octave)}`);
             if (el) el.classList.add('target');
         }
 
@@ -4523,10 +4906,13 @@
         function closeModal(id) {
             const el = document.getElementById(id);
             if (el) el.hidden = true;
+            // 设置弹层里可能正响着参考音：关面板必须收掉，避免悬挂的正弦音
+            if (id === 'settingsModal') stopRefTone();
         }
 
         function closeAllModals() {
             document.querySelectorAll('.modal-backdrop').forEach(el => { el.hidden = true; });
+            stopRefTone();
         }
 
         document.querySelectorAll('[data-close]').forEach(btn => {
@@ -4534,7 +4920,8 @@
         });
         document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
             backdrop.addEventListener('mousedown', (e) => {
-                if (e.target === backdrop) backdrop.hidden = true;
+                // 统一走 closeModal：点遮罩关闭也要能停参考音
+                if (e.target === backdrop) closeModal(backdrop.id);
             });
         });
         document.addEventListener('keydown', (e) => {
@@ -4551,10 +4938,11 @@
             if (quick) quick.value = system;
             if (settingsSelect) settingsSelect.value = system;
             refreshNoteLabels();
+            refreshRefToneOptions();   // 参考音下拉也跟随音名体系
             if (play.active) {
                 document.querySelectorAll('.fall-note .fn-name').forEach((el, i) => {
                     const ev = play.events[i];
-                    if (ev) el.textContent = Luoyin.noteLabel(ev.note, ev.octave, noteSystem);
+                    if (ev) el.textContent = Luoyin.noteLabel(ev.note, ev.playOctave || ev.octave, noteSystem);
                 });
             }
             if (!silent) showToast('音名已切换：' + Luoyin.noteSystemName(system));
@@ -4646,6 +5034,7 @@
             appSettings.a4 = parseInt(e.target.value, 10);
             a4Value.textContent = appSettings.a4 + 'Hz';
             Luoyin.saveSettings({ a4: appSettings.a4 });
+            updateRefToneReadout();   // 参考音读数跟着 A4 校准走
         });
         document.getElementById('playA4Btn').addEventListener('click', () => {
             initAudio();
@@ -4667,6 +5056,19 @@
             });
             showToast('C 大调音阶 · A4=' + appSettings.a4 + 'Hz');
         });
+
+        // v4.16 标准音参考面板接线（播放/停止/切换音符）
+        refreshRefToneOptions();
+        document.getElementById('refNoteSelect').addEventListener('change', () => {
+            stopRefTone();
+            updateRefToneReadout();
+        });
+        document.getElementById('refOctaveSelect').addEventListener('change', () => {
+            stopRefTone();
+            updateRefToneReadout();
+        });
+        document.getElementById('refTonePlay').addEventListener('click', playRefTone);
+        document.getElementById('refToneStop').addEventListener('click', stopRefTone);
 
         // 顶部弹层按钮
         document.getElementById('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
@@ -4776,7 +5178,7 @@
 
             ctx.fillStyle = 'rgba(255,255,255,0.45)';
             ctx.font = '400 26px "Microsoft YaHei", sans-serif';
-            ctx.fillText('来弹一首 → yangfanwudi.github.io/luoyin-pianofall', 70, 1090);
+            ctx.fillText('来弹一首 → piano.vocabfan.online', 70, 1090);
             ctx.fillStyle = 'rgba(255,255,255,0.25)';
             ctx.font = '400 22px "Microsoft YaHei", sans-serif';
             ctx.fillText('全部曲目为公有领域作品 · 本项目简化编配', 70, 1140);
@@ -4899,7 +5301,7 @@
                         startTime: play.startTime,
                         beatMs: play.beatMs,
                         totalBeats: play.totalBeats,
-                        events: play.events.map(e => ({ note: e.note, octave: e.octave, beat: e.beat, time: e.time, judged: e.judged }))
+                        events: play.events.map(e => ({ note: e.note, octave: e.octave, playOctave: e.playOctave, beat: e.beat, time: e.time, judged: e.judged }))
                     } : null,
                     lastResult: lastResult,
                     settings: JSON.parse(JSON.stringify(appSettings))
@@ -4907,7 +5309,29 @@
             },
             audioTime: function () { return audioCtx ? audioCtx.currentTime : 0; },
             noteLabel: function (note, octave, system) { return Luoyin.noteLabel(note, octave, system || noteSystem); },
+            groupName: function (octave) { return Luoyin.groupName(octave); },
             frequency: function (note, octave) { return getFrequency(note, octave); },
+            frequencyMidi: function (midi) { return Luoyin.frequencyMidi(midi, appSettings.a4); },
+            noteToMidi: function (note, octave) { return Luoyin.noteToMidi(note, octave); },
+            midiToNote: function (midi) { return Luoyin.midiToNote(midi); },
+            // v4.16 参考音：面板与离线信号测试共用同一条发声路径
+            createRefToneVoice: createRefToneVoice,
+            referenceTone: {
+                play: function (note, octave) {
+                    const noteSel = document.getElementById('refNoteSelect');
+                    const octSel = document.getElementById('refOctaveSelect');
+                    if (note && noteSel) noteSel.value = note;
+                    if (octave && octSel) octSel.value = String(octave);
+                    updateRefToneReadout();
+                    playRefTone();
+                    return refTone ? { note: refTone.note, octave: refTone.octave, midi: refTone.midi, freq: refTone.freq } : null;
+                },
+                stop: function () { stopRefTone(); },
+                state: function () {
+                    return refTone ? { note: refTone.note, octave: refTone.octave, midi: refTone.midi, freq: refTone.freq } : null;
+                }
+            },
+            getAnalyser: function () { return analyser; },
             setNoteSystem: setNoteSystem,
             setDifficulty: setDifficulty,
             startGuide: startGuide,

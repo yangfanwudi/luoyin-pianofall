@@ -2,12 +2,12 @@
 
 零基础也能弹一首像样的曲子。一个纯前端、零框架的在线钢琴与练习工具。
 
-**在线地址：** https://yangfanwudi.github.io/luoyin-pianofall/
+**在线地址：** https://piano.vocabfan.online/ （github.io 地址 301 跳转到该域名）
 
 ## 功能
 
 - 🎹 三个八度钢琴键床，鼠标、触摸、电脑键盘都能弹，支持刮奏与延音。
-- 📱 **手机横屏演奏台**：横屏时 21 个白键按宽度铺满、不再横向滚动；演奏模式隐藏曲库与说明，键床约 215px，分数/退出/进度以浮层显示。多指和弦与手指刮奏由 Pointer Events 统一处理。
+- 📱 **手机横屏演奏台**：横屏时 21 个白键按宽度铺满、不再横向滚动；演奏模式隐藏曲库与说明，键床约 160px 并贴到屏幕底部，分数/退出/进度以浮层显示。多指和弦与手指刮奏由 Pointer Events 统一处理。
 - 🌱 **新手 / 高手** 双模式：新手慢速 + 宽判定 + 幽灵手补音 + 键盘提示；高手原速 + 严格判定。
 - 🎵 **95 首公有领域曲目**：儿歌、中国民歌、古典主题、完整曲、圣诞颂歌、世界民谣；支持搜索、难度/分类筛选、排序、收藏和随机一首。曲库默认只列 8 首，点“显示全部 95 首”展开。单遍不足 10 秒的片段已在加载时过滤掉；列表时长就是真实时长。
 - 🎼 **完整曲**：5 首完整版——致爱丽丝（1:44，TROMPA MEI/CC BY 4.0）、土耳其进行曲（2:30）、肖邦前奏曲 Op.28 No.4（1:48）、G弦上的咏叹调（1:05）、巴赫小步舞曲（0:41，均为 Mutopia 公有领域 MIDI）；分类选「完整曲（长）」即可只看这批。
@@ -16,12 +16,28 @@
 - 🎼 **MIDI 导入**：拖入 `.mid` / `.midi`，自动提取主旋律并生成可练习谱。
 - ✨ **智能扒谱**：基于 Spotify Basic Pitch，在浏览器内把独奏/清唱音频识别成可练习旋律（首次需加载约 1 MB 模型）。
 - 📱 **PWA / App**：可安装到桌面/手机，二次打开离线可用；顶栏「安装 App」按提示操作。
-- 🧩 **微信小程序壳**：`miniprogram/` 提供 WebView 外壳，填入 AppID + 配置业务域名后可在微信开发者工具导入（详见 `miniprogram/README.md`）。
+- 🤖 **Android APK**：`tools/build-apk.py` 不打 Gradle，直接把 `site/` 打进 WebView 壳；产物 `output/luoyin-v5.0-debug.apk`（约 1 MB，离线可弹、锁定横屏）。详见 `../tools/android/README.md`。
+- 🧩 **原生微信小程序**：`miniprogram-native/` 用 canvas + `wx.createWebAudioContext` 重写，个人主体可用，不依赖 web-view 与备案域名；95 首曲库、自由弹奏、演奏判定、收藏与分享。详见 `miniprogram-native/README.md`。
+- 🧱 **微信小程序壳（备选）**：`miniprogram/` 提供 WebView 外壳，适合有企业主体 + 备案域名的情况（详见 `miniprogram/README.md`）。
 - 🎨 **音名体系**：小字组（中央C = c1，默认）、科学音高（C4）、Yamaha（C3）、唱名（do re mi）随时切换。
 - 🎚️ **音准**：十二平均律，A4=440Hz 可微调；提供 A4 试听与 C 大调音阶自检。
+- 🎯 **标准音参考（v4.16）**：设置 → 音准 里可播放正弦参考音（默认 A4=440Hz），实时显示音名 / 中国传统音组 / MIDI / 频率，带停止按钮；只走音量滑杆，不与钢琴发声冲突。
 
 > 自由演奏里的「试听」只放主旋律，不自动叠加和声/伴奏；伴奏只在「演奏模式」和「自动伴奏」中出现。
 
+## 截图
+
+![落音 PianoFall 封面：键床与「让不会弹钢琴的人，也能弹出一首像样的曲子」](assets/og-image.png)
+
+> 当前为仓库内置的 OG 封面图（1200×630，`assets/og-image.png`）。应用本体是纯交互界面，运行界面请访问在线地址体验；`assets/` 目录另含 PWA 图标（192/512/maskable）与 favicon。
+
+## 限制与已知问题
+
+- 键床只展示三个八度（c–b2），完整钢琴为 A0–C8；可整体左右移八度。
+- 演奏模式判定按主旋律单音对齐，导入复杂 MIDI 时只提取主旋律，多声部和声不参与判定。
+- 智能扒谱在浏览器内运行 Basic Pitch，长音频识别较慢；强混响/多乐器混合的音频识别效果有限。
+- 微信小程序壳 `miniprogram/` 需要 AppID + 已备案业务域名，纯套壳可能过不了审核；`miniprogram-native/` 是不依赖 web-view 的备选。
+- iOS Safari 对 WebAudio 的限制：首次弹奏需一次点击解锁音频上下文（站点已处理）。
 
 ## 本地运行
 
@@ -57,7 +73,7 @@ python -m http.server 8765
 ```
 site/
 ├─ index.html
-├─ js/config.js        音名 / 设置 / 难度 / 键位数据源
+├─ js/config.js        音名 / 设置 / 难度 / 键位数据源（音高单一真源）
 ├─ js/songs.js         曲库（10）
 ├─ js/songs-extra.js   扩充曲库（17）
 ├─ js/songs-more.js    第二批扩充（14）
@@ -65,12 +81,24 @@ site/
 ├─ js/songs-full.js    完整曲 5 首（Mutopia/TROMPA 主旋律提取）
 ├─ js/songs-filter.js  过滤 <10 秒的短片段
 ├─ js/import.js        音频伴奏 / MIDI / Basic Pitch
+├─ tests/unit.mjs      音高 / 音名 / 键位 / 曲库 / MIDI 单测
 ├─ vendor/basic-pitch/ 懒加载扒谱 bundle + 模型
 ├─ assets/             图标 / OG 图 / favicon
 ├─ manifest.webmanifest
 ├─ sw.js
 └─ miniprogram/        微信小程序 WebView 外壳
 ```
+
+### 测试
+
+```powershell
+node site/tests/unit.mjs      # 25 项：音高 / 音名 / 键位 / 曲库 / MIDI
+python tools/e2e.py           # 43 项：整站回归（Playwright + 本机 Chrome）
+node tools/e2e-pitch.mjs      # 32 项：音高专项（纯 CDP，逐键频率 / 参考音 / 交互）
+```
+
+- `tools/e2e-pitch.mjs` 不用 Playwright：它自己启动 Chrome 并走 DevTools 协议，在没有 Playwright 的环境（或子进程管道被限制的沙箱）里也能跑。
+- 音高专项会捕获真正传给 `OscillatorNode.frequency` 的值，并用 `OfflineAudioContext` 对 36 个键做实信号测频（数字信号域，**不是**声学测量）；麦克风声学验收需人工用调音器确认。
 
 ## App / 小程序
 

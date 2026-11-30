@@ -60,12 +60,6 @@
   function getSettings() { return settings; }
   function getSetting(key) { return settings[key]; }
 
-  /** 科学音高八度（C4 = 中央C）→ 显示八度 */
-  function scientificOctave(note, octave) {
-    if (note === 'C' || note === 'C#') return octave;
-    return octave;
-  }
-
   function noteLabel(note, octave, system) {
     system = system || settings.noteSystem;
     var idx = NOTE_NAMES.indexOf(note);
@@ -96,9 +90,13 @@
     return low + ' – ' + high;
   }
 
+  // 音名 → MIDI。非法音名/八度返回 null（**不要**返回数字：
+  // 以前直接返回 (octave+1)*12+idx，非法音名得到 NaN 后会被当 0 参与运算，
+  // frequency('H',4) 曾静默得到 8.1758Hz = MIDI 0，见 error.md E013）
   function noteToMidi(note, octave) {
     var idx = NOTE_NAMES.indexOf(note);
     if (idx < 0) return null;
+    if (typeof octave !== 'number' || !isFinite(octave)) return null;
     return (octave + 1) * 12 + idx;
   }
 
@@ -114,14 +112,37 @@
     return noteLabel(n.note, n.octave, system);
   }
 
+  // 非法音名返回 NaN（而不是某个"看起来合法"的低频），调用方必须自己守 isFinite
   function frequency(note, octave, a4) {
     var midi = noteToMidi(note, octave);
+    if (midi === null) return NaN;
     return frequencyMidi(midi, a4);
   }
 
   function frequencyMidi(midi, a4) {
+    if (midi === null || midi === undefined) return NaN;
+    var n = Number(midi);
+    if (!isFinite(n)) return NaN;
     a4 = a4 || settings.a4 || 440;
-    return a4 * Math.pow(2, (midi - 69) / 12);
+    return a4 * Math.pow(2, (n - 69) / 12);
+  }
+
+  /** 中国传统音组名（plan §E.4 要求显示「小字一组」而不是笼统的「小字组」）：
+   *  科学音高八度 3 = 小字组（c）、4 = 小字一组（c1）、5 = 小字二组（c2）；
+   *  2 = 大字组（C）、1 = 大字一组（C1）、0 = 大字二组（C2）。 */
+  var GROUP_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+  function groupName(octave) {
+    var o = Number(octave);
+    if (!isFinite(o)) return '';
+    o = Math.round(o);
+    var n;
+    if (o >= 3) {
+      n = o - 3;
+      return n === 0 ? '小字组' : '小字' + (GROUP_DIGITS[n] || n) + '组';
+    }
+    n = 2 - o;
+    return n === 0 ? '大字组' : '大字' + (GROUP_DIGITS[n] || n) + '组';
   }
 
   function noteSystemName(system) {
@@ -203,6 +224,7 @@
     getSettings: getSettings,
     getSetting: getSetting,
     noteLabel: noteLabel,
+    groupName: groupName,
     formatRange: formatRange,
     noteToMidi: noteToMidi,
     midiToNote: midiToNote,

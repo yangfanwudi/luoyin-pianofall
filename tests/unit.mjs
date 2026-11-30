@@ -72,6 +72,81 @@ export function run() {
     assert.equal(L.noteLabel('C', 4, 'yamaha'), 'C3');
   });
   check('音域显示', () => assert.equal(L.formatRange(3, 3, 'chinese'), 'c – b2'));
+
+  // ---------- v4.16 音高系统：频率 / MIDI / 命名 / 黑键 ----------
+  const PITCH_NAMES = L.NOTE_NAMES;
+  const refFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+
+  check('U1 36 键频率等于 440·2^((n−69)/12)', () => {
+    for (let oct = 3; oct <= 5; oct++) {
+      for (let i = 0; i < 12; i++) {
+        const n = PITCH_NAMES[i];
+        const midi = (oct + 1) * 12 + i;
+        assert.ok(Math.abs(L.frequency(n, oct) - refFreq(midi)) < 1e-9, n + oct);
+      }
+    }
+  });
+  check('U2 十二音 × 三个八度的 MIDI 表', () => {
+    for (let oct = 3; oct <= 5; oct++) {
+      for (let i = 0; i < 12; i++) {
+        assert.equal(L.noteToMidi(PITCH_NAMES[i], oct), (oct + 1) * 12 + i, PITCH_NAMES[i] + oct);
+      }
+    }
+  });
+  check('U3 计划文档 8 个标准频率', () => {
+    const table = { 60: 261.6256, 62: 293.6648, 64: 329.6276, 65: 349.2282, 67: 391.9954, 69: 440, 71: 493.8833, 72: 523.2511 };
+    Object.keys(table).forEach((midi) => {
+      assert.ok(Math.abs(L.frequencyMidi(Number(midi), 440) - table[midi]) < 1e-4, 'MIDI ' + midi);
+    });
+  });
+  check('U4 相邻八度严格 2 倍', () => {
+    ['C', 'A', 'G#'].forEach((n) => {
+      const a = L.frequency(n, 3), b = L.frequency(n, 4), c = L.frequency(n, 5);
+      assert.ok(Math.abs(b / a - 2) < 1e-12, n + ' c→c1');
+      assert.ok(Math.abs(c / b - 2) < 1e-12, n + ' c1→c2');
+    });
+  });
+  check('U5 黑键集合与半音关系', () => {
+    // 注意：NOTE_NAMES 来自 vm 沙箱，跨 realm 的 deepEqual 会因原型不同而失败，改用字符串比较
+    assert.equal(PITCH_NAMES.filter((n) => n.includes('#')).join(','), 'C#,D#,F#,G#,A#');
+    // E–F、B–C 之间没有黑键
+    assert.equal(L.noteToMidi('F', 4) - L.noteToMidi('E', 4), 1);
+    assert.equal(L.noteToMidi('C', 5) - L.noteToMidi('B', 4), 1);
+    const pairs = { 'C#': 'C', 'D#': 'D', 'F#': 'F', 'G#': 'G', 'A#': 'A' };
+    Object.keys(pairs).forEach((acc) => {
+      assert.equal(L.noteToMidi(acc, 4) - L.noteToMidi(pairs[acc], 4), 1, acc + ' 高一个半音');
+      assert.ok(Math.abs(L.frequency(acc, 4) / L.frequency(pairs[acc], 4) - Math.pow(2, 1 / 12)) < 1e-12,
+        acc + ' 频率比');
+    });
+  });
+  check('U6 中国传统音组名', () => {
+    assert.equal(L.groupName(3), '小字组');
+    assert.equal(L.groupName(4), '小字一组');
+    assert.equal(L.groupName(5), '小字二组');
+    assert.equal(L.groupName(2), '大字组');
+    assert.equal(L.groupName(1), '大字一组');
+    assert.equal(L.groupName(0), '大字二组');
+    assert.equal(L.groupName(4) + ' ' + L.noteLabel('A', 4, 'chinese'), '小字一组 a1');
+  });
+  check('U7 非法音名契约（不许静默变成 MIDI 0）', () => {
+    assert.equal(L.noteToMidi('H', 4), null);
+    assert.equal(L.noteToMidi('C', 'x'), null);
+    assert.ok(Number.isNaN(L.frequency('H', 4)));
+    assert.ok(Number.isNaN(L.frequencyMidi(null, 440)));
+  });
+  check('U8 键位表 offset 与音名一一对应', () => {
+    for (let off = 0; off <= 28; off++) {
+      const note = PITCH_NAMES[off % 12];
+      const octave = 3 + Math.floor(off / 12);
+      assert.equal(L.noteToMidi(note, octave) - 48, off, 'offset ' + off);
+    }
+  });
+  check('U9 midiToNote 与 noteToMidi 往返 0–127', () => {
+    for (let m = 0; m <= 127; m++) {
+      const n = L.midiToNote(m);
+      assert.equal(L.noteToMidi(n.note, n.octave), m, 'midi ' + m);
+    }
+  });
   check('键位表单一来源', () => {
     const seen = new Set();
     for (let i = 0; i <= 28; i++) {
