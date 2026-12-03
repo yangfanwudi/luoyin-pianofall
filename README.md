@@ -65,7 +65,7 @@ python -m http.server 8765
 
 - 纯 HTML/CSS/JavaScript，无构建步骤；`site/` 即部署根目录。
 - Basic Pitch 的浏览器 bundle 由 `tools/bp` 下的 esbuild 脚本生成，放在 `site/vendor/basic-pitch/`，仅在使用智能扒谱时懒加载。
-- 曲库在 `site/js/songs.js`（原有 10 首）、`site/js/songs-extra.js`（17 首）、`site/js/songs-more.js`（14 首）、`site/js/songs-library.js`（73 首）、`site/js/songs-full.js`（v4.5：替换 4 首并新增 1 首完整版）、`site/js/songs-long.js`（v4.17/v4.18：替换 6 首占位——含月光/命运货不对板片段——并新增 20 首名家完整曲；v4.19：月光按原谱三声部重建并写入 `accompaniment`，肖邦新练习曲 No.1 改 1/3 拍网格，删除 5 首序列错乱坏曲）、`site/js/songs-famous.js`（v4.19：替换 8 首耳熟占位并新增 3 首，全部 ≥40 秒），再由 `site/js/songs-filter.js` 过滤掉单遍不足 10 秒的片段；v4.18 另删除 31 首 10–12 秒半句与次品（半句残曲/与完整曲同质重复），最终 **91 首（完整曲 43 首）**。分类为儿歌 / 民歌 / 古典 / 完整曲 / 圣诞 / 世界。
+- 曲库在 `site/js/songs.js`（原有 10 首）、`site/js/songs-extra.js`（v4.18 删 4 首后现存 13 首）、`site/js/songs-more.js`（删 2 首后现存 12 首）、`site/js/songs-library.js`（删 25 首后现存 48 首）、`site/js/songs-full.js`（v4.5：替换 4 首并新增 1 首完整版）、`site/js/songs-long.js`（v4.17/v4.18：替换 6 首占位——含月光/命运货不对板片段——并新增 20 首名家完整曲；v4.19：月光按原谱三声部重建并写入 `accompaniment`，肖邦新练习曲 No.1 改 1/3 拍网格，删除 5 首序列错乱坏曲）、`site/js/songs-famous.js`（v4.19：替换 8 首耳熟占位并新增 3 首，全部 ≥40 秒），再由 `site/js/songs-filter.js` 过滤掉单遍不足 10 秒的片段；v4.18 另删除 31 首 10–12 秒半句与次品（半句残曲/与完整曲同质重复），最终 **91 首（完整曲 43 首）**。分类为儿歌 / 民歌 / 古典 / 完整曲 / 圣诞 / 世界。
 - `normalizeSongs()` 不自动补 `repeat`，列表、自由演奏、演奏模式都只放一遍。完整曲来自 Mutopia 的 MIDI 主旋律提取（致爱丽丝改用 TROMPA 的 MEI 编码），单遍 41 秒–5 分 20 秒。
 
 ### 目录
