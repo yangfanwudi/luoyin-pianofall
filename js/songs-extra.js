@@ -113,27 +113,6 @@
       ]
     },
     {
-      name: '扬基歌', title: '扬基歌', composer: '美国传统',
-      category: '儿歌', difficulty: 1, key: 'C', tempo: 400, repeat: 1,
-      harmonyCycle: 16, harmony: [], source: '公有领域 / Doinu (MIT)',
-      notes: [
-        ['C',4],['C',4],['D',4],['E',4],['C',4],['E',4],['D',4,2],
-        ['C',4],['C',4],['D',4],['E',4],['C',4,2],
-        ['C',4],['C',4],['D',4],['E',4],['F',4],['E',4],['D',4],['C',4],
-        ['B',3],['G',3],['A',3],['B',3],['C',4,2]
-      ]
-    },
-    {
-      name: '平安夜', title: '平安夜', composer: 'Gruber',
-      category: '儿歌', difficulty: 1, key: 'C', tempo: 650, repeat: 1,
-      harmonyCycle: 16, harmony: [], source: '公有领域 / Doinu (MIT)',
-      notes: [
-        ['G',4,1.5],['A',4,0.5],['G',4],['E',4,3],
-        ['G',4,1.5],['A',4,0.5],['G',4],['E',4,3],
-        ['D',4,2],['D',4],['B',3,3],['C',4,2],['C',4],['G',4,3]
-      ]
-    },
-    {
       name: '圣者进行曲', title: '圣者进行曲', composer: '美国传统',
       category: '儿歌', difficulty: 1, key: 'C', tempo: 400, repeat: 1,
       harmonyCycle: 16, harmony: [], source: '公有领域 / Doinu (MIT)',
@@ -143,15 +122,6 @@
         ['C',4],['E',4],['F',4],['G',4,2],['E',4],['C',4],['E',4],['D',4,2],
         ['E',4],['E',4],['D',4],['C',4,2],['C',4],['E',4],['G',4,2],
         ['G',4],['F',4],['E',4],['C',4,2]
-      ]
-    },
-    {
-      name: '新年好', title: '新年好', composer: '美国传统',
-      category: '儿歌', difficulty: 1, key: 'C', tempo: 420, repeat: 1,
-      harmonyCycle: 16, harmony: [], source: '公有领域（Clementine 曲调）',
-      notes: [
-        ['C',4],['C',4],['C',4],['G',4],['G',4],['G',4],['E',4],['E',4],['D',4],['D',4],['C',4,2],
-        ['C',4],['C',4],['C',4],['G',4],['G',4],['G',4],['E',4],['E',4],['D',4],['D',4],['C',4,2]
       ]
     },
     {
@@ -188,17 +158,6 @@
         ['D',4,2]
       ]
     },
-    {
-      name: '匈牙利舞曲第五号', title: '匈牙利舞曲第五号', composer: '勃拉姆斯',
-      category: '古典', difficulty: 2, key: 'G 小调', tempo: 320, repeat: 1,
-      harmonyCycle: 16, harmony: [], source: '公有领域 · 主题简化编配',
-      notes: [
-        ['G',4],['G',4],['G',4],['F#',4],['G',4],['A#',4],['A',4],['G',4],
-        ['D',5],['D',5],['D',5],['C#',5],['D',5],['F',5],['D#',5],['D',5],
-        ['G',4],['G',4],['G',4],['F#',4],['G',4],['A#',4],['A',4],['G',4],
-        ['C',5],['C',5],['C',5],['B',4],['C',5],['E',5],['C#',5],['C',5]
-      ]
-    }
   ];
 
   extra.forEach(function (song) {

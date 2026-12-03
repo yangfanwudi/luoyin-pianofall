@@ -174,7 +174,7 @@ export function run() {
   });
 
   const songs = loadSongs(L);
-  check('曲库数量 102', () => assert.equal(songs.length, 102));
+  check('曲库数量 91', () => assert.equal(songs.length, 91));
   check('曲库分类齐全', () => {
     const cats = new Set(songs.map((s) => s.category).filter(Boolean));
     ['儿歌', '民歌', '古典', '完整曲', '圣诞', '世界'].forEach((c) => assert.ok(cats.has(c), '缺分类 ' + c));
@@ -185,9 +185,9 @@ export function run() {
       assert.ok(sec >= 10, s.title + ' 只有 ' + sec.toFixed(1) + ' 秒');
     }
   });
-  check('完整曲至少 16 首且不短于 40 秒', () => {
+  check('完整曲 38 首且不短于 40 秒', () => {
     const full = songs.filter((s) => s.full);
-    assert.ok(full.length >= 16, '完整曲数量 ' + full.length);
+    assert.equal(full.length, 38, '完整曲数量 ' + full.length);
     for (const s of full) {
       const sec = s.notes.reduce((sum, n) => sum + (n[2] || 1), 0) * s.tempo / 1000;
       assert.ok(sec >= 40, s.title + ' 只有 ' + sec.toFixed(1) + ' 秒');

@@ -13,7 +13,7 @@
 ## 已实现
 
 - **自由弹奏**：21 键（C3–B5）画在 canvas 上，多指触摸、滑过琴键刮奏，WebAudio 实时合成，无音频文件。
-- **曲库**：102 首（由站点曲库生成），搜索、难度筛选、收藏（本地存储）。
+- **曲库**：91 首（由站点曲库生成），搜索、难度筛选、收藏（本地存储）。
 - **演奏模式**：下落方块 + Perfect/Good/Miss + 连击 + 分数/准确率，结算页可分享。
 - **设置**：音名体系（小字组/科学/Yamaha/唱名）、音量、A4 430–450Hz，全部存本机。
 - **分享**：`onShareAppMessage` / `onShareTimeline`。
@@ -50,5 +50,5 @@ node -e "const p=require('./site/miniprogram-native/lib/piano'); console.log(p.b
 node tools/mp-smoke.js      # 离线冒烟：stub 掉 wx/canvas，跑一遍渲染与判定
 ```
 
-- 曲库 102 首、C3–B5 共 36 个键（21 白 + 15 黑），命中测试通过。
+- 曲库 91 首、C3–B5 共 36 个键（21 白 + 15 黑），命中测试通过。
 - 离线 harness 模拟《小星星》42 个音全部 Perfect，得分 5650、准确率 100%。

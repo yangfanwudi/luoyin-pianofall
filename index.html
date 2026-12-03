@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>落音 PianoFall · 在线钢琴与智能练习</title>
-    <meta name="description" content="零基础也能弹一首像样的曲子。在线钢琴、新手/高手双模式、102 首公有领域曲目、本地音频伴奏与智能扒谱，所有音频只在本机处理。">
+    <meta name="description" content="零基础也能弹一首像样的曲子。在线钢琴、新手/高手双模式、91 首公有领域曲目、本地音频伴奏与智能扒谱，所有音频只在本机处理。">
     <meta name="theme-color" content="#0a0a0f">
     <meta name="color-scheme" content="dark">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,16 +14,16 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="落音 PianoFall">
     <meta property="og:title" content="落音 PianoFall · 在线钢琴与智能练习">
-    <meta property="og:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、102 首公有领域曲目、本地音频伴奏与智能扒谱。">
+    <meta property="og:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、91 首公有领域曲目、本地音频伴奏与智能扒谱。">
     <meta property="og:url" content="https://piano.vocabfan.online/">
     <meta property="og:image" content="https://piano.vocabfan.online/assets/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/png">
-    <meta property="og:image:alt" content="落音 PianoFall 封面：暗色金橙钢琴键与下落音符，标题「让不会弹钢琴的人，也能弹出一首像样的曲子」及「102 首公有领域曲目」徽章">
+    <meta property="og:image:alt" content="落音 PianoFall 封面：暗色金橙钢琴键与下落音符，标题「让不会弹钢琴的人，也能弹出一首像样的曲子」及「91 首公有领域曲目」徽章">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="落音 PianoFall · 在线钢琴与智能练习">
-    <meta name="twitter:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、102 首公有领域曲目、本地音频伴奏与智能扒谱。">
+    <meta name="twitter:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、91 首公有领域曲目、本地音频伴奏与智能扒谱。">
     <meta name="twitter:image" content="https://piano.vocabfan.online/assets/og-image.png">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -1284,7 +1284,7 @@
             flex-direction: column;
             gap: 5px;
         }
-        /* 展开 102 首时不要拉出六千像素的长页：列表内部滚动，收起按钮仍在下方 */
+        /* 展开 91 首时不要拉出六千像素的长页：列表内部滚动，收起按钮仍在下方 */
         .song-list.is-expanded {
             max-height: 68vh;
             overflow-y: auto;
@@ -2162,12 +2162,67 @@
                 padding: 6px 12px;
                 font-size: 12px;
             }
+            /* v4.18 竖屏兜底修正：键宽只有 ~15px，方块里 15px 的键位字母 + 9px 音名
+               会挤压换行成"琴键底部的乱字"（用户截图实证）；音名收起、字母缩一号，
+               「中央C」徽标同理藏起，不再与窄白键重叠 */
+            body.is-playing .fall-note .fn-key { font-size: 10px; }
+            body.is-playing .fall-note .fn-name { display: none; }
+            body.is-playing .central-c::before { display: none; }
         }
 
         /* 窄屏（≤340px）竖屏演奏：HUD 收紧并收起幽灵手开关，避免与右侧固定退出按钮重叠 */
         @media (max-width: 340px) and (orientation: portrait) {
             body.is-playing .play-hud { gap: 6px; font-size: 11px; padding: 2px 8px; }
             body.is-playing .play-hud #ghostToggle { display: none; }
+        }
+
+        /* ========== v4.18 横屏引导层 ==========
+           竖屏手机进演奏时提示转横屏；pointer-events:none 让用户仍能点穿它操作
+           底下的界面（含退出练习），提示不打断流程；按钮自己 pointer-events:auto */
+        .rotate-hint {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(6px);
+            padding: 24px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .rotate-hint svg {
+            width: 58px;
+            height: 58px;
+            animation: rotatePhone 2s ease-in-out infinite;
+        }
+
+        @keyframes rotatePhone {
+            0%, 18% { transform: rotate(0deg); }
+            55%, 82% { transform: rotate(90deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .rotate-hint-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .rotate-hint-sub {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.6;
+        }
+
+        .rotate-hint .btn {
+            pointer-events: auto;
+            min-height: 44px;
+            margin-top: 6px;
         }
 
         /* ========== v4.12 手机横屏演奏台 ==========
@@ -2370,7 +2425,7 @@
         <div class="app-intro">
             <div class="app-intro-copy">
                 <h1>点一下琴键，直接开始</h1>
-                <span>102 首公有领域曲目 · 本地音频不上传 · 可安装到桌面</span>
+                <span>91 首公有领域曲目 · 本地音频不上传 · 可安装到桌面</span>
             </div>
             <button class="icon-btn install-btn" id="installBtn" type="button" hidden>安装 App</button>
         </div>
@@ -2585,7 +2640,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.17
+            · 落音 PianoFall v4.18
         </footer>
     </div>
 
@@ -2772,6 +2827,15 @@
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="rotate-hint" id="rotateHint" hidden aria-live="polite">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="#f5af19" stroke-width="3"/>
+            <line x1="28" y1="46" x2="36" y2="46" stroke="#f5af19" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <div class="rotate-hint-title">请横屏游玩</div>
+        <div class="rotate-hint-sub">落音的演奏舞台在横屏下更宽更好按<br>把手机转过来，我们已经在等你了</div>
+        <button class="btn" id="rotatePortraitBtn">竖屏继续玩</button>
+    </div>
     <audio id="importedAudio" loop hidden></audio>
 
     <script src="js/config.js"></script>
@@ -3623,17 +3687,15 @@
         }
 
         // 曲库元数据：现有 10 首按原名补全；新曲目自带字段。
+        /* SONG_META 只服务「未被 patch 改名的原始 10 首」里缺元数据的 4 首。
+           v4.18 清理：卡农/致爱丽丝/命运/月光/小步舞曲/土耳其 6 个旧名键已全部
+           被 songs-full/songs-long 的 patch 换成新歌名，按 song.name 精确查找
+           永不命中（死键），删除；被 patch 的曲子自带完整元数据。 */
         var SONG_META = {
             '小星星': { id: 'twinkle', title: '小星星', composer: '法国民谣', category: '儿歌', difficulty: 1, key: 'C', source: '传统 / Doinu (MIT)' },
             '欢乐颂': { id: 'ode', title: '欢乐颂', composer: '贝多芬', category: '古典', difficulty: 1, key: 'C', source: '公有领域' },
             '两只老虎': { id: 'frere', title: '两只老虎', composer: '法国民谣', category: '儿歌', difficulty: 1, key: 'C', source: '传统 / Doinu (MIT)' },
             '生日快乐': { id: 'birthday', title: '生日快乐', composer: 'Hill / Hill', category: '儿歌', difficulty: 1, key: 'C', source: '公有领域' },
-            '卡农片段': { id: 'canon', title: '卡农片段', composer: '帕赫贝尔', category: '古典', difficulty: 2, key: 'D', source: '公有领域 · 简化编配' },
-            '贝多芬 · 致爱丽丝（1.9 分钟）': { id: 'furelise', title: '致爱丽丝', composer: '贝多芬', category: '古典', difficulty: 2, key: 'A 小调', source: '公有领域 · 主题片段' },
-            '贝多芬 · 命运（3.1 分钟）': { id: 'fate', title: '命运交响曲', composer: '贝多芬', category: '古典', difficulty: 3, key: 'C 小调', source: '公有领域 · 简化编配' },
-            '贝多芬 · 月光（3.2 分钟）': { id: 'moonlight', title: '月光', composer: '贝多芬', category: '古典', difficulty: 3, key: 'C♯ 小调', source: '公有领域 · 简化编配' },
-            '巴赫 · 小步舞曲（2.8 分钟）': { id: 'minuet', title: '小步舞曲', composer: '巴赫 / 佩措尔德', category: '古典', difficulty: 2, key: 'G', source: '公有领域 · 简化编配' },
-            '莫扎特 · 土耳其进行曲（1.8 分钟）': { id: 'turkish', title: '土耳其进行曲', composer: '莫扎特', category: '古典', difficulty: 3, key: 'A 小调', source: '公有领域 · 主题片段' }
         };
 
         function normalizeSongs() {
@@ -4721,7 +4783,7 @@
             if (!host) return;
             host.innerHTML = '';
             const names = difficultyLevel === 'expert'
-                ? ['月光', '土耳其进行曲', '命运交响曲']
+                ? ['贝多芬 · 月光（第一乐章）', '莫扎特 · 土耳其进行曲', '贝多芬 · 命运（第一乐章）']
                 : ['小星星', '欢乐颂', '两只老虎'];
             const picked = [];
             names.forEach(name => {
@@ -4868,6 +4930,62 @@
             });
         }
 
+        // ========== v4.18 横屏引导 ==========
+        // 竖屏手机进演奏时提示转横屏 + best-effort 锁方向（Android 需先进全屏；
+        // iOS 不支持 lock/全屏，静默跳过只留提示）。提示层 pointer-events:none
+        // （按钮除外），不打断用户操作；「竖屏继续玩」会话内记住，之后不再打扰。
+        const rotateMedia = window.matchMedia('(max-width: 768px) and (orientation: portrait)');
+        const landscapeMedia = window.matchMedia('(orientation: landscape)');
+        let rotateLocked = false;    // 本次演奏由我们调用过 orientation.lock（resetGuide 对称解锁）
+        let rotateDismissed = false; // 用户点过「竖屏继续玩」，本次会话不再打扰
+
+        function maybePromptRotate() {
+            const hint = document.getElementById('rotateHint');
+            if (!hint || !rotateMedia.matches || rotateDismissed) return;
+            hint.hidden = false;
+            const lockLandscape = async () => {
+                try {
+                    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                        await document.documentElement.requestFullscreen();
+                    }
+                    if (screen.orientation && screen.orientation.lock) {
+                        await screen.orientation.lock('landscape');
+                        rotateLocked = true;
+                    }
+                } catch (e) {
+                    /* iOS / 未授权：锁不了就不锁，提示层仍显示，用户手动转屏 */
+                }
+            };
+            lockLandscape();
+        }
+
+        function hideRotateHint() {
+            const hint = document.getElementById('rotateHint');
+            if (hint) hint.hidden = true;
+        }
+
+        // 转到横屏后自动收起提示层（Safari 旧 API 兜底，二选一挂监听）
+        const onOrientationFlip = (e) => { if (e.matches) hideRotateHint(); };
+        if (landscapeMedia.addEventListener) {
+            landscapeMedia.addEventListener('change', onOrientationFlip);
+        } else if (landscapeMedia.addListener) {
+            landscapeMedia.addListener(onOrientationFlip);
+        }
+
+        function releaseRotateControls() {
+            // 对称释放：我们锁过才解锁，别干扰用户自己控制的方向
+            if (rotateLocked) {
+                try {
+                    if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+                } catch (e) { /* 忽略 */ }
+                rotateLocked = false;
+            }
+            try {
+                if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+            } catch (e) { /* 忽略 */ }
+            hideRotateHint();
+        }
+
         function startGuide(index) {
             stopAll();
             const song = SONGS[index];
@@ -4910,6 +5028,7 @@
             // is-playing 会切换竖屏演奏的键宽（21 键铺满），必须先加类再量琴键，
             // 否则方块按切换前的 840px 宽键床定位，切窄后整排方块错位（E012 同类）
             document.body.classList.add('is-playing');
+            maybePromptRotate();
             buildPlayBlocks();
             document.getElementById('practicePicks').hidden = true;
             document.getElementById('practiceMoreRow').hidden = true;
@@ -5054,6 +5173,7 @@
             // 停渲染与调度，清方块；伴奏残余由 stopAll 的
             // activeHarmonyNotes / harmonyTimeouts 清理负责
             document.body.classList.remove('is-playing');
+            releaseRotateControls(); // 横屏锁/全屏对称释放 + 收提示层
             play.active = false;
             if (play.raf) cancelAnimationFrame(play.raf);
             if (play.schedulerTimer) clearTimeout(play.schedulerTimer);
@@ -5599,6 +5719,15 @@
 
         document.getElementById('tutorExit').addEventListener('click', stopAll);
 
+        document.getElementById('rotatePortraitBtn').addEventListener('click', () => {
+            rotateDismissed = true; // 会话内记住：之后进演奏不再打扰
+            hideRotateHint();
+            try {
+                // 锁方向没成功但全屏进了（个别安卓路径）：还用户一个正常竖屏
+                if (document.fullscreenElement && !rotateLocked && document.exitFullscreen) document.exitFullscreen();
+            } catch (e) { /* 忽略 */ }
+        });
+
         // 结算页的续弹入口。先取好目标索引再调 startGuide，
         // 因为 startGuide 内部 stopAll 会重置 play
         document.getElementById('tutorNext').addEventListener('click', () => {
@@ -5640,7 +5769,7 @@
         const quickParam = new URLSearchParams(location.search).get('quick');
         if (quickParam === 'novice' || quickParam === 'expert') {
             setDifficulty(quickParam, true);
-            const quickIndex = findSongByTitle(quickParam === 'novice' ? '小星星' : '月光');
+            const quickIndex = findSongByTitle(quickParam === 'novice' ? '小星星' : '贝多芬 · 月光（第一乐章）');
             if (quickIndex >= 0) {
                 setMode('tutor');
                 setTimeout(() => startGuide(quickIndex), 200);

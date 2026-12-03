@@ -55,7 +55,33 @@
   - 肖邦《一分钟圆舞曲》Op.64 No.1（Mutopia-483，Public Domain）
   - 勃拉姆斯《间奏曲》Op.118 No.2（Mutopia-535，Public Domain）
   - 门德尔松《威尼斯船歌》Op.30 No.6（Mutopia-1741，Public Domain）
-- 说明：本项目只提取单声部主旋律，按 1/4 拍量化，并把超出 C3–B5 的个别音折回八度；不是原谱的钢琴改编。`songs-long.js` 的 11 首曲目页许可信息已于 v4.17 逐页核对。
+- 说明：本项目只提取单声部主旋律，按 1/4 拍量化，并把超出 C3–B5 的个别音折回八度；不是原谱的钢琴改编。`songs-long.js` 的曲目页许可信息已于 v4.17 逐页核对。
+
+## v4.18 曲库大扫除（Mutopia 新增/替换）
+
+### 替换的占位片段（2 首）
+
+- 贝多芬《月光》奏鸣曲 Op.27 No.2 第一乐章（Mutopia-276，**CC BY-SA 2.5**，Stewart Holmes 制谱；原作为公有领域，制谱数据要求保留署名与相同方式共享；钢琴独奏版，替换原 23.4 秒的货不对板占位）
+- 贝多芬《命运》交响曲 Op.67 第一乐章（Mutopia-497，Public Domain，Magnus Lewis-Smith 钢琴缩谱；替换原 26.2 秒的货不对板占位）
+
+### v4.17 末批 + v4.18 新增完整曲（20 首，均 Public Domain，Mutopia）
+
+  - 萨蒂《裸体歌舞第一号》（Mutopia-37）
+  - 勃拉姆斯《圆舞曲》Op.39 No.15（Mutopia-794）
+  - 斯卡拉蒂《奏鸣曲》K.11（Mutopia-141）
+  - 亨德尔《加沃特舞曲》（Mutopia-151，Aylesford）
+  - 亨德尔《俏皮曲》（Mutopia-154，Aylesford）
+  - 舒伯特《音乐瞬间》Op.94 No.3（Mutopia-1023）
+  - 巴赫《二部创意曲》No.2 / No.4 / No.8 / No.3 / No.5（Mutopia-58 / 67 / 61 / 70 / 55）
+  - 贝多芬《前奏曲》WoO 55（Mutopia-939）
+  - 柴可夫斯基《四季》：一月·炉边（Mutopia-1171）、八月·收获（Mutopia-803）
+  - 肖邦《新练习曲》No.1（Mutopia-1895）
+  - 贝多芬《奏鸣曲》Op.49 No.2 第一乐章（Mutopia-776）与第二乐章小步舞曲（Mutopia-777）
+  - 亨德尔《托卡塔》（Mutopia-152，Aylesford）
+  - 贝多芬《奏鸣曲》Op.49 No.1 第一乐章（Mutopia-912）
+  - 肖邦《圆舞曲》Op.69 No.2（Mutopia-511）
+
+- 说明：每首都与 Mutopia 的 LilyPond 源逐音核对过开头旋律后才收录；提取规则与上节相同。跳过的候选及原因（K.545 为 CC BY-SA、分解和弦织体不适用 skyline、吉他二重奏版等）记录于 `output/曲目清单-v4.18.md`。`songs-full.js` 与 `songs-long.js` 合计 **38 首完整曲**（卡农为 CC BY 3.0，月光为 CC BY-SA 2.5，致爱丽丝为 CC BY 4.0，其余为公有领域）。
 
 ## TROMPA MEI encodings
 
@@ -70,7 +96,7 @@
 - 所有曲目均为公有领域作品（传统民歌、古典作品）或本项目基于公有领域主题的简化编配。
 - 不包含任何现代版权流行曲；B 站/Spotify 等平台的录音不进入曲库。
 - 古典曲目标注“简化编配 / 主题片段”，不代表原曲完整版。
-- `songs-full.js` 与 `songs-long.js` 合计 16 首完整曲来源已在 README 与本节列出（其中卡农为 CC BY 3.0，致爱丽丝为 CC BY 4.0，其余为公有领域）；`songs-filter.js` 会过滤 <10 秒的短片段。
+- `songs-full.js` 与 `songs-long.js` 合计 38 首完整曲来源已在 README 与本节列出（卡农 CC BY 3.0、月光 CC BY-SA 2.5、致爱丽丝 CC BY 4.0，其余为公有领域）；`songs-filter.js` 会过滤 <10 秒的短片段，v4.18 另人工剔除 31 首 10–13 秒半句与同质重复片段。
 
 ## 字体 / 图标
 
