@@ -28,6 +28,7 @@ function loadSongs(Luoyin) {
   vm.runInContext(
     read('js/songs.js') + '\n' + read('js/songs-extra.js') + '\n' + read('js/songs-more.js') +
     '\n' + read('js/songs-library.js') + '\n' + read('js/songs-full.js') + '\n' + read('js/songs-long.js') +
+    '\n' + read('js/songs-famous.js') +
     '\n' + read('js/songs-filter.js') +
     '\nglobalThis.__SONGS = SONGS;',
     context, { filename: 'songs.js' }
@@ -185,9 +186,9 @@ export function run() {
       assert.ok(sec >= 10, s.title + ' 只有 ' + sec.toFixed(1) + ' 秒');
     }
   });
-  check('完整曲 38 首且不短于 40 秒', () => {
+  check('完整曲 43 首且不短于 40 秒', () => {
     const full = songs.filter((s) => s.full);
-    assert.equal(full.length, 38, '完整曲数量 ' + full.length);
+    assert.equal(full.length, 43, '完整曲数量 ' + full.length);
     for (const s of full) {
       const sec = s.notes.reduce((sum, n) => sum + (n[2] || 1), 0) * s.tempo / 1000;
       assert.ok(sec >= 40, s.title + ' 只有 ' + sec.toFixed(1) + ' 秒');

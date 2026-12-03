@@ -2640,7 +2640,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.18
+            · 落音 PianoFall v4.19
         </footer>
     </div>
 
@@ -2845,6 +2845,7 @@
     <script src="js/songs-library.js"></script>
     <script src="js/songs-full.js"></script>
     <script src="js/songs-long.js"></script>
+    <script src="js/songs-famous.js"></script>
     <script src="js/songs-filter.js"></script>
     <script src="js/import.js"></script>
     <script>
@@ -3113,8 +3114,12 @@
             return 0.85 + getSustainLevel() / 100 * 0.75;
         }
 
-        // 播放音符
-        function playNote(noteId, note, octave, isHarmony = false) {
+        // 播放音符。harmonyOnly（v4.19 伴奏声部专用，仅试听路径传入）：
+        // true 时只接 harmonyGain——受伴奏音量滑杆控制的和声总线（error.md E009
+        // 预防措施 1：新伴奏声音禁止直连 masterGain）。既有调用方都不传，
+        // 三类原路由（旋律 masterGain / 演奏垫音 harmonyGain 单路 / 其他模式
+        // 垫音双路）逐字节不变。
+        function playNote(noteId, note, octave, isHarmony = false, harmonyOnly = false) {
             initAudio();
             if (audioCtx.state === 'suspended') audioCtx.resume();
 
@@ -3124,6 +3129,7 @@
                 // 同 ID 已有旋律在响则维持原行为（忽略本次）
                 if (activeNotes.get(noteId).isHarmony) {
                     activeHarmonyNotes.delete(noteId); // 让垫的定时释放跳过这个音
+                    activeAccompNotes.delete(noteId);   // v4.19：伴奏声部占的同一 ID 同样让位
                     releaseNote(noteId);
                 } else {
                     return;
@@ -3149,8 +3155,11 @@
             const oscillators = [];
             const gains = [];
             const padInPlayMode = isHarmony && play.active;
-            const bus = padInPlayMode ? harmonyGain : masterGain;
-            const alsoHarmony = isHarmony && !padInPlayMode;
+            // v4.19：试听伴奏（harmonyOnly）与演奏垫音同走“只接 harmonyGain”单路；
+            // 其余调用缺省 false，原双路/单路行为不变（E009 三分支契约）
+            const accompBusOnly = isHarmony && harmonyOnly;
+            const bus = (padInPlayMode || accompBusOnly) ? harmonyGain : masterGain;
+            const alsoHarmony = isHarmony && !padInPlayMode && !accompBusOnly;
             const now = audioCtx.currentTime;
 
             const partials = isHarmony
@@ -3319,7 +3328,9 @@
         }
 
         // 开始曲目前把八度窗口挪到能覆盖整首曲（含和声垫）的位置，
-        // 这样绝大多数情况下根本不会触发 playOctaveFor 的兜底
+        // 这样绝大多数情况下根本不会触发 playOctaveFor 的兜底。
+        // v4.19：伴奏声部（accompaniment）不参与窗口选择——它不占键床、
+        // 不生成方块，按曲目原始八度发声；别让左手低音把旋律窗口拽下去。
         function ensureRangeCovers(song) {
             const octs = [];
             (song.notes || []).forEach(n => {
@@ -3686,6 +3697,104 @@
             releaseNote(noteId);
         }
 
+        // ========== v4.19 伴奏声部（accompaniment，多声部） ==========
+        // 数据契约：song.accompaniment = [[音名, 八度, 时值(拍), startBeat(拍)], ...]
+        //   - startBeat 是整曲内的**绝对起点**（拍），不是相对前一事件的增量；
+        //   - 同一 startBeat 的多条目 = 同一时刻的一个事件，内部多音同时发声（复调）；
+        //   - 时值缺省按 1 拍。字段缺省 → 不排任何伴奏，行为与旧版完全一致。
+        // 生命周期与弦垫（harmonyTimeouts/activeHarmonyNotes）完全分离，专管一套：
+        // 试听（playSong）与演奏（scheduleTick 'accomp'）两条入口互斥（进演奏前
+        // 必经 stopAll 全清），不会出现 E006 式双重预排。
+        let accompTimeouts = [];              // 伴奏声部全部定时器（触发 + 释放）
+        const activeAccompNotes = new Set();  // 正在响的伴奏 noteId（E008 释放守卫）
+        let previewAccompPlan = [];           // 本次试听排下的计划（调试/自动化只读）
+        let previewBackingApplied = false;    // 试听是否临时改过伴奏总线电平
+
+        // 伴奏声部全清：定时器全撤、在响的音全收、试听总线电平快照还原。
+        // stopAll / resetGuide / playSong 切歌三条路径都调它，保证零残留。
+        function clearAccompVoice() {
+            accompTimeouts.forEach(clearTimeout);
+            accompTimeouts = [];
+            activeAccompNotes.forEach(releaseScheduledNote);
+            activeAccompNotes.clear();
+            previewAccompPlan = [];
+            if (previewBackingApplied) {
+                previewBackingApplied = false;
+                restoreBackingVolume();
+            }
+        }
+
+        // 伴奏事件的合法性与节拍换算（试听/演奏两路共用的单一真源）。
+        // 越界（startBeat ≥ totalBeats 或为负）与脏数据（非数组/音名非字符串/
+        // 时值非正）一律跳过，绝不让非法值走进调度器（E013 精神：宁可无声，
+        // 不要错误地响）。
+        function accompEvents(song, totalBeats) {
+            const out = [];
+            if (!Array.isArray(song.accompaniment)) return out;
+            song.accompaniment.forEach(e => {
+                if (!Array.isArray(e) || typeof e[0] !== 'string') return;
+                const startBeat = Number(e[3]);
+                const dur = Number(e[2]) || 1;
+                if (!isFinite(startBeat) || startBeat < 0 || startBeat >= totalBeats) return;
+                if (!isFinite(dur) || dur <= 0) return;
+                out.push({ note: e[0], octave: e[1],
+                           dur: Math.min(dur, totalBeats - startBeat), startBeat });
+            });
+            out.sort((a, b) => a.startBeat - b.startBeat);
+            return out;
+        }
+
+        // 试听伴奏：按绝对时间一次性排完整曲（含 repeat 各遍；遍间隙与 playNext
+        // 换段的“整遍 + 1 拍”节奏一致）。定时器全进 accompTimeouts，
+        // stopAll / 再点一次按钮 / 切歌都能一次清干净。
+        function startPreviewAccomp(song, totalBeats) {
+            const evs = accompEvents(song, totalBeats);
+            if (!evs.length) return;
+            // 需求④：试听也受伴奏音量滑杆（playBackingVol）控制。试听态通常不在
+            // 演奏面板里，但滑杆 DOM 常驻（值持久化于设置），直接读当前值做快照；
+            // 万一该元素被移除，回退到持久化设置值。快照只作用于本次试听，
+            // 停止/切歌/自然播完/stopAll 一律 restoreBackingVolume 还原三条总线。
+            const slider = document.getElementById('playBackingVol');
+            const vol = slider ? parseInt(slider.value, 10)
+                : (isFinite(Number(appSettings.playBackingVol)) ? Number(appSettings.playBackingVol) : 50);
+            applyBackingVolume(vol);
+            previewBackingApplied = true;
+            const repeatCount = song.repeat || 1;
+            previewAccompPlan = [];
+            for (let pass = 0; pass < repeatCount; pass++) {
+                const passBeat = pass * (totalBeats + 1); // 与 playNext 换段节奏一致
+                evs.forEach(ev => {
+                    const beat = passBeat + ev.startBeat;
+                    const ms = song.tempo * beat;
+                    previewAccompPlan.push({ note: ev.note, octave: ev.octave, dur: ev.dur, beat, ms });
+                    const holdMs = Math.max(200, ev.dur * song.tempo * 0.9);
+                    accompTimeouts.push(setTimeout(() => {
+                        fireAccompNote(ev.note, ev.octave, holdMs, true);
+                    }, ms));
+                });
+            }
+        }
+
+        // 伴奏单音发声（试听/演奏共用）。不受 C3-B5 键床限制：按曲目原始八度
+        // 直接发声（playOctaveFor 那套“映射到可见键”只服务方块/幽灵手；左手
+        // F1-B2 照样出声，也不占任何琴键 DOM）。harmonyOnly 只在试听传 true：
+        // 试听态 play.active=false，若走默认 isHarmony 双路，主能量会绕过滑杆
+        // 直连 masterGain（E009 同病）；演奏态 isHarmony 本就只接 harmonyGain。
+        function fireAccompNote(note, octave, holdMs, harmonyOnly) {
+            const noteId = `${note}${octave}`;
+            playNote(noteId, note, octave, true, harmonyOnly);
+            const data = activeNotes.get(noteId);
+            // playNote 让位（旋律占着同 ID）或静默失败（非法音名）时没真正发声：
+            // 只有当前仍标记 isHarmony 的条目才是伴奏在响，才登记 + 排释放
+            //（E008：让位给旋律的音绝不登记，释放定时器才不会误杀旋律音）
+            if (!data || !data.isHarmony) return;
+            activeAccompNotes.add(noteId);
+            accompTimeouts.push(setTimeout(() => {
+                // 被旋律抢走的音已不在集合里，delete 返回 false 就跳过释放
+                if (activeAccompNotes.delete(noteId)) releaseScheduledNote(noteId);
+            }, holdMs));
+        }
+
         // 曲库元数据：现有 10 首按原名补全；新曲目自带字段。
         /* SONG_META 只服务「未被 patch 改名的原始 10 首」里缺元数据的 4 首。
            v4.18 清理：卡农/致爱丽丝/命运/月光/小步舞曲/土耳其 6 个旧名键已全部
@@ -3991,6 +4100,8 @@
             melodyNotes.forEach(releaseScheduledNote);
             melodyNotes.clear();
             melodyNoteTokens.clear();
+            // v4.19：上一首试听的伴奏声部（专管定时器/在响音/总线电平快照）全清
+            clearAccompVoice();
             if (playingSong) {
                 playingSong.classList.remove('playing');
             }
@@ -4008,7 +4119,11 @@
             btnEl.classList.add('playing');
             playingSong = btnEl;
             // 自由演奏的“试听”只放主旋律，不自动叠加和声/伴奏。
-            // 和声只在「演奏模式」的 buildSupport 里出现；想要伴奏请用「自动伴奏」模式。
+            // v4.19 起例外：曲目自带 accompaniment 字段时，试听 = 旋律原链 +
+            // 伴奏声部按绝对时间并行调度；没有该字段则什么也不排（向后兼容）。
+            // 和声只在「演奏模式」的 buildSupport 里出现；想要鼓点请用「自动伴奏」模式。
+            startPreviewAccomp(song, song.totalBeats ||
+                song.notes.reduce((sum, item) => sum + (item[2] || 1), 0));
 
             let noteIdx = 0;
             let pass = 0;
@@ -4026,6 +4141,13 @@
                     }
                     btnEl.classList.remove('playing');
                     playingSong = null;
+                    // 伴奏尾音靠各自的释放定时器自然收（与旋律 melodyTimeouts
+                    // 同一语义）；但总线电平快照必须在这里还原，别把试听音量
+                    // 泄漏给之后的自由演奏/自动伴奏。
+                    if (previewBackingApplied) {
+                        previewBackingApplied = false;
+                        restoreBackingVolume();
+                    }
                     return;
                 }
 
@@ -4116,6 +4238,9 @@
             melodyNotes.forEach(releaseScheduledNote);
             melodyNotes.clear();
             melodyNoteTokens.clear();
+
+            // v4.19 伴奏声部：专管定时器/在响音/试听总线快照全清（切模式零残留）
+            clearAccompVoice();
 
             // 智能和弦与根音补音
             releaseChord();
@@ -4534,6 +4659,14 @@
                     }
                 });
             }
+            // v4.19 伴奏声部：accompaniment 展开为绝对时间事件（无该字段的曲目
+            // 零事件，行为不变）。八度用曲目原始值——伴奏不占键床、不生成方块，
+            // 不参与 playOctaveFor 的“可见键”映射（判定/方块/进度条只看旋律
+            // notes，三者都碰不到这里）。
+            accompEvents(song, totalBeats).forEach(ev => {
+                evs.push({ time: startTime + ev.startBeat * beatMs / 1000, kind: 'accomp',
+                           note: ev.note, octave: ev.octave, dur: ev.dur });
+            });
             for (let b = 0; b < totalBeats; b++) {
                 const t = startTime + b * beatMs / 1000;
                 const inBar = b % 4;
@@ -4643,6 +4776,17 @@
                     playBass(ev.root, 2, ev.time);
                 } else if (ev.kind === 'chord') {
                     setTimeout(() => fireChordPad(ev), Math.max(0, (ev.time - now) * 1000));
+                } else if (ev.kind === 'accomp') {
+                    // v4.19 伴奏声部：与和弦垫同为 setTimeout 精度，但发声/释放
+                    // 生命周期走专管的 activeAccompNotes/accompTimeouts，绝不混入
+                    // harmonyTimeouts 的弦垫释放路径（E006 单条调度路径 +
+                    // E008 定时释放守卫 + E009 只走受滑杆控制的和声总线）。
+                    const delay = Math.max(0, (ev.time - now) * 1000);
+                    const holdMs = Math.max(200, ev.dur * play.beatMs * 0.9);
+                    accompTimeouts.push(setTimeout(() => {
+                        if (!play.active) return; // stopAll 已清表，迟到回调不再出声
+                        fireAccompNote(ev.note, ev.octave, holdMs, false);
+                    }, delay));
                 }
             }
             play.schedulerTimer = setTimeout(scheduleTick, 200);
@@ -5178,6 +5322,9 @@
             if (play.raf) cancelAnimationFrame(play.raf);
             if (play.schedulerTimer) clearTimeout(play.schedulerTimer);
             play.schedulerTimer = null;
+            // v4.19 伴奏声部：blur 失焦退出演奏不走 stopAll 的曲目清理分支，
+            // resetGuide 必须自成一体地清掉伴奏定时器与在响音（幂等，可重入）
+            clearAccompVoice();
             restoreBackingVolume(); // 三条总线恢复原电平，别影响"播放/自动伴奏"模式
             const layer = document.getElementById('fallLanes');
             if (layer) {
@@ -5641,6 +5788,15 @@
                     activeNotes: Array.from(activeNotes.keys()),
                     activeHarmony: Array.from(activeHarmonyNotes),
                     harmonyTimerCount: harmonyTimeouts.length,
+                    // v4.19 伴奏声部只读状态：试听计划（数量/首末时间）、在响音、
+                    // 定时器数、试听是否占用伴奏总线快照；演奏模式的伴奏事件表
+                    // 在 playInfo.accompEvs 里
+                    accomp: {
+                        timers: accompTimeouts.length,
+                        active: Array.from(activeAccompNotes),
+                        plan: previewAccompPlan.slice(),
+                        backingApplied: previewBackingApplied
+                    },
                     playingSong: playingSong ? playingSong.dataset.songId : null,
                     playActive: play.active,
                     playInfo: play.active ? {
@@ -5648,7 +5804,9 @@
                         startTime: play.startTime,
                         beatMs: play.beatMs,
                         totalBeats: play.totalBeats,
-                        events: play.events.map(e => ({ note: e.note, octave: e.octave, playOctave: e.playOctave, beat: e.beat, time: e.time, judged: e.judged }))
+                        events: play.events.map(e => ({ note: e.note, octave: e.octave, playOctave: e.playOctave, beat: e.beat, time: e.time, judged: e.judged })),
+                        accompEvs: play.support.filter(e => e.kind === 'accomp')
+                            .map(e => ({ note: e.note, octave: e.octave, time: e.time, dur: e.dur }))
                     } : null,
                     lastResult: lastResult,
                     settings: JSON.parse(JSON.stringify(appSettings))
