@@ -36,15 +36,26 @@
 
 ## Mutopia Project
 
-- 用途：`site/js/songs-full.js` 中 4 首完整曲的 MIDI 来源与主旋律提取。
+- 用途：`site/js/songs-full.js` 4 首与 `site/js/songs-long.js` 11 首完整曲的 MIDI 来源与主旋律提取（合计 15 首）。
 - 站点：https://www.mutopiaproject.org/
-- 许可：所用作曲品与排版均为公有领域，各曲目页标注 “Public Domain”。
+- 许可：14 首曲目页标注 “Public Domain”；帕赫贝尔《卡农》为 **CC BY 3.0**（Jim Paterson / mfiles.co.uk），使用时保留作者与来源署名。
 - 曲目：
-  - 巴赫 / 佩措尔德《G 大调小步舞曲》BWV Anh. 114（Mutopia-75）
-  - 莫扎特《土耳其进行曲》K.331 第三乐章（Mutopia-108）
-  - 巴赫《G 弦上的咏叹调》BWV 1068（Mutopia-1534）
-  - 肖邦《前奏曲》Op.28 No.4（Mutopia-468）
-- 说明：本项目只提取单声部主旋律，按 1/4 拍量化，并把超出 C3–B5 的个别音折回八度；不是原谱的钢琴改编。
+  - 巴赫 / 佩措尔德《G 大调小步舞曲》BWV Anh. 114（Mutopia-75，Public Domain）
+  - 莫扎特《土耳其进行曲》K.331 第三乐章（Mutopia-108，Public Domain）
+  - 巴赫《G 弦上的咏叹调》BWV 1068（Mutopia-1534，Public Domain）
+  - 肖邦《前奏曲》Op.28 No.4（Mutopia-468，Public Domain）
+  - 贝多芬《悲怆》第二乐章（Mutopia-295，Public Domain）
+  - 舒伯特《圣母颂》（Mutopia-1054，Public Domain）
+  - 帕赫贝尔《卡农》（Mutopia-1700，**CC BY 3.0**，Jim Paterson / mfiles.co.uk）
+  - 舒曼《梦幻曲》（Mutopia-504，Public Domain）
+  - 德彪西《月光》（Mutopia-1778，Public Domain）
+  - 德彪西《阿拉伯斯克第一号》（Mutopia-1777，Public Domain）
+  - 格里格《特罗尔德豪根的婚礼日》（Mutopia-781，Public Domain）
+  - 柴可夫斯基《木偶士兵进行曲》（Mutopia-1806，Public Domain）
+  - 肖邦《一分钟圆舞曲》Op.64 No.1（Mutopia-483，Public Domain）
+  - 勃拉姆斯《间奏曲》Op.118 No.2（Mutopia-535，Public Domain）
+  - 门德尔松《威尼斯船歌》Op.30 No.6（Mutopia-1741，Public Domain）
+- 说明：本项目只提取单声部主旋律，按 1/4 拍量化，并把超出 C3–B5 的个别音折回八度；不是原谱的钢琴改编。`songs-long.js` 的 11 首曲目页许可信息已于 v4.17 逐页核对。
 
 ## TROMPA MEI encodings
 
@@ -59,7 +70,7 @@
 - 所有曲目均为公有领域作品（传统民歌、古典作品）或本项目基于公有领域主题的简化编配。
 - 不包含任何现代版权流行曲；B 站/Spotify 等平台的录音不进入曲库。
 - 古典曲目标注“简化编配 / 主题片段”，不代表原曲完整版。
-- `songs-full.js` 的 5 首来源已在 README 与本节列出；`songs-filter.js` 会过滤 <10 秒的短片段。
+- `songs-full.js` 与 `songs-long.js` 合计 16 首完整曲来源已在 README 与本节列出（其中卡农为 CC BY 3.0，致爱丽丝为 CC BY 4.0，其余为公有领域）；`songs-filter.js` 会过滤 <10 秒的短片段。
 
 ## 字体 / 图标
 

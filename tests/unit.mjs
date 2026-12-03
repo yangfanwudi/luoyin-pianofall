@@ -27,7 +27,8 @@ function loadSongs(Luoyin) {
   vm.createContext(context);
   vm.runInContext(
     read('js/songs.js') + '\n' + read('js/songs-extra.js') + '\n' + read('js/songs-more.js') +
-    '\n' + read('js/songs-library.js') + '\n' + read('js/songs-full.js') + '\n' + read('js/songs-filter.js') +
+    '\n' + read('js/songs-library.js') + '\n' + read('js/songs-full.js') + '\n' + read('js/songs-long.js') +
+    '\n' + read('js/songs-filter.js') +
     '\nglobalThis.__SONGS = SONGS;',
     context, { filename: 'songs.js' }
   );
@@ -147,6 +148,15 @@ export function run() {
       assert.equal(L.noteToMidi(n.note, n.octave), m, 'midi ' + m);
     }
   });
+  check('U10 延音余音默认 50 且载入夹取 0–100', () => {
+    assert.equal(L.DEFAULT_SETTINGS.sustain, 50);
+    L.saveSettings({ sustain: 140 });
+    assert.equal(L.loadSettings().sustain, 100);
+    L.saveSettings({ sustain: -20 });
+    assert.equal(L.loadSettings().sustain, 0);
+    L.saveSettings({ sustain: 50 });
+    assert.equal(L.loadSettings().sustain, 50);
+  });
   check('键位表单一来源', () => {
     const seen = new Set();
     for (let i = 0; i <= 28; i++) {
@@ -164,7 +174,7 @@ export function run() {
   });
 
   const songs = loadSongs(L);
-  check('曲库数量 95', () => assert.equal(songs.length, 95));
+  check('曲库数量 102', () => assert.equal(songs.length, 102));
   check('曲库分类齐全', () => {
     const cats = new Set(songs.map((s) => s.category).filter(Boolean));
     ['儿歌', '民歌', '古典', '完整曲', '圣诞', '世界'].forEach((c) => assert.ok(cats.has(c), '缺分类 ' + c));
@@ -175,9 +185,9 @@ export function run() {
       assert.ok(sec >= 10, s.title + ' 只有 ' + sec.toFixed(1) + ' 秒');
     }
   });
-  check('完整曲至少 5 首且不短于 40 秒', () => {
+  check('完整曲至少 16 首且不短于 40 秒', () => {
     const full = songs.filter((s) => s.full);
-    assert.ok(full.length >= 5, '完整曲数量 ' + full.length);
+    assert.ok(full.length >= 16, '完整曲数量 ' + full.length);
     for (const s of full) {
       const sec = s.notes.reduce((sum, n) => sum + (n[2] || 1), 0) * s.tempo / 1000;
       assert.ok(sec >= 40, s.title + ' 只有 ' + sec.toFixed(1) + ' 秒');

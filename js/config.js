@@ -27,7 +27,8 @@
     reverb: 30,
     ghostAssist: true,
     playRate: 65,
-    playBackingVol: 25
+    playBackingVol: 25,
+    sustain: 50                // 延音余音 0–100：自动弹奏的停留时值与释放尾音都按它缩放
   };
 
   var settings = Object.assign({}, DEFAULT_SETTINGS);
@@ -48,6 +49,9 @@
     if (typeof settings.a4 !== 'number' || settings.a4 < 430 || settings.a4 > 450) settings.a4 = 440;
     if (['novice', 'expert'].indexOf(settings.difficulty) < 0) settings.difficulty = 'novice';
     if (['chinese', 'scientific', 'yamaha', 'solfege'].indexOf(settings.noteSystem) < 0) settings.noteSystem = 'chinese';
+    // 延音余音：旧存档没有这个键时用默认 50；非法/越界值夹到 0–100
+    if (typeof settings.sustain !== 'number' || !isFinite(settings.sustain)) settings.sustain = DEFAULT_SETTINGS.sustain;
+    settings.sustain = Math.max(0, Math.min(100, settings.sustain));
     return settings;
   }
 

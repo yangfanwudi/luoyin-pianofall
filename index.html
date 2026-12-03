@@ -4,26 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>落音 PianoFall · 在线钢琴与智能练习</title>
-    <meta name="description" content="零基础也能弹一首像样的曲子。在线钢琴、新手/高手双模式、95 首公有领域曲目、本地音频伴奏与智能扒谱，所有音频只在本机处理。">
+    <meta name="description" content="零基础也能弹一首像样的曲子。在线钢琴、新手/高手双模式、102 首公有领域曲目、本地音频伴奏与智能扒谱，所有音频只在本机处理。">
     <meta name="theme-color" content="#0a0a0f">
     <meta name="color-scheme" content="dark">
-    <meta name="Apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="落音">
     <link rel="canonical" href="https://piano.vocabfan.online/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="落音 PianoFall">
     <meta property="og:title" content="落音 PianoFall · 在线钢琴与智能练习">
-    <meta property="og:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、95 首公有领域曲目、本地音频伴奏与智能扒谱。">
+    <meta property="og:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、102 首公有领域曲目、本地音频伴奏与智能扒谱。">
     <meta property="og:url" content="https://piano.vocabfan.online/">
     <meta property="og:image" content="https://piano.vocabfan.online/assets/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/png">
-    <meta property="og:image:alt" content="落音 PianoFall 封面：钢琴键图案，标题「让不会弹钢琴的人，也能弹出一首像样的曲子」">
+    <meta property="og:image:alt" content="落音 PianoFall 封面：暗色金橙钢琴键与下落音符，标题「让不会弹钢琴的人，也能弹出一首像样的曲子」及「102 首公有领域曲目」徽章">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="落音 PianoFall · 在线钢琴与智能练习">
-    <meta name="twitter:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、95 首公有领域曲目、本地音频伴奏与智能扒谱。">
+    <meta name="twitter:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、102 首公有领域曲目、本地音频伴奏与智能扒谱。">
     <meta name="twitter:image" content="https://piano.vocabfan.online/assets/og-image.png">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -32,6 +32,18 @@
     {"@context":"https://schema.org","@type":"WebApplication","name":"落音 PianoFall","url":"https://piano.vocabfan.online/","applicationCategory":"MusicApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"description":"在线钢琴与智能练习，含新手/高手模式、公有领域曲库、本地音频伴奏与扒谱。"}
     </script>
     <style>
+        /* 主题变量：背景三段渐变与金橙主强调色（纯重构，观感不变） */
+        :root {
+            --bg-deep: #0a0a0a;
+            --bg-mid: #1a1a2e;
+            --bg-low: #16213e;
+            --bg-page: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-mid) 50%, var(--bg-low) 100%);
+            --accent-1: #f5af19;
+            --accent-2: #f12711;
+            --accent-grad: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            --accent-grad-shimmer: linear-gradient(135deg, var(--accent-1), var(--accent-2), var(--accent-1));
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -45,7 +57,7 @@
             flex-direction: column;
             align-items: center;
             min-height: 100vh;
-            background: linear-gradient(180deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            background: var(--bg-page);
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             color: #fff;
             overflow-x: hidden;
@@ -61,7 +73,7 @@
         .header h1 {
             font-size: 32px;
             font-weight: 700;
-            background: linear-gradient(135deg, #f5af19, #f12711, #f5af19);
+            background: var(--accent-grad-shimmer);
             background-size: 200% auto;
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -120,7 +132,7 @@
             height: 14px;
             margin-top: -5px;
             border-radius: 50%;
-            background: #f5af19;
+            background: var(--accent-1);
             cursor: pointer;
         }
         .control-group input[type="range"]::-moz-range-track {
@@ -133,7 +145,7 @@
             height: 14px;
             border: none;
             border-radius: 50%;
-            background: #f5af19;
+            background: var(--accent-1);
             cursor: pointer;
         }
 
@@ -155,8 +167,8 @@
 
         .btn.active {
             background: rgba(245, 175, 25, 0.25);
-            border-color: #f5af19;
-            color: #f5af19;
+            border-color: var(--accent-1);
+            color: var(--accent-1);
         }
 
         .piano-container {
@@ -304,13 +316,13 @@
         .song-btn:hover {
             background: rgba(245, 175, 25, 0.15);
             border-color: rgba(245, 175, 25, 0.4);
-            color: #f5af19;
+            color: var(--accent-1);
         }
 
         .song-btn.playing {
             background: rgba(245, 175, 25, 0.25);
-            border-color: #f5af19;
-            color: #f5af19;
+            border-color: var(--accent-1);
+            color: var(--accent-1);
             animation: pulse 1s ease infinite;
         }
 
@@ -371,7 +383,7 @@
         }
 
         .mode-tab.active {
-            background: linear-gradient(135deg, #f5af19, #f12711);
+            background: var(--accent-grad);
             border-color: transparent;
             color: #fff;
             font-weight: 600;
@@ -423,12 +435,12 @@
         }
 
         .chord-btn.flash {
-            background: linear-gradient(135deg, #f5af19, #f12711);
+            background: var(--accent-grad);
             border-color: transparent;
         }
 
         .chord-btn.current {
-            border-color: #f5af19;
+            border-color: var(--accent-1);
             box-shadow: 0 0 0 2px rgba(245,175,25,0.35);
         }
 
@@ -469,7 +481,7 @@
         }
 
         .btn-play {
-            background: linear-gradient(135deg, #f5af19, #f12711);
+            background: var(--accent-grad);
             border: none;
             color: #fff;
             font-weight: 700;
@@ -503,7 +515,7 @@
             height: 14px;
             margin-top: -5px;
             border-radius: 50%;
-            background: #f5af19;
+            background: var(--accent-1);
             cursor: pointer;
         }
         .bpm-wrap input::-moz-range-track {
@@ -516,14 +528,14 @@
             height: 14px;
             border: none;
             border-radius: 50%;
-            background: #f5af19;
+            background: var(--accent-1);
             cursor: pointer;
         }
 
         #bpmValue {
             min-width: 34px;
             text-align: center;
-            color: #f5af19;
+            color: var(--accent-1);
             font-weight: 600;
         }
 
@@ -545,7 +557,7 @@
 
         .chip.current {
             background: rgba(245,175,25,0.18);
-            border-color: #f5af19;
+            border-color: var(--accent-1);
             color: #fff;
             animation: pulseChip 0.6s ease-out;
         }
@@ -569,7 +581,7 @@
         }
 
         .beat-dots span.on {
-            background: #f5af19;
+            background: var(--accent-1);
             box-shadow: 0 0 10px rgba(245,175,25,0.8);
         }
 
@@ -628,7 +640,7 @@
 
         .tutor-item-stars {
             font-size: 12px;
-            color: #f5af19;
+            color: var(--accent-1);
             letter-spacing: 2px;
         }
 
@@ -670,7 +682,7 @@
         .tutor-target {
             font-size: 34px;
             font-weight: 700;
-            background: linear-gradient(135deg, #f5af19, #f12711);
+            background: var(--accent-grad);
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -701,7 +713,7 @@
         .tutor-progress-bar > div {
             height: 100%;
             width: 0;
-            background: linear-gradient(90deg, #f5af19, #f12711);
+            background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
             transition: width 0.2s;
         }
 
@@ -729,7 +741,7 @@
         }
 
         .btn-next {
-            background: linear-gradient(135deg, #f5af19, #f12711);
+            background: var(--accent-grad);
             border: none;
             color: #fff;
             font-weight: 700;
@@ -741,7 +753,7 @@
 
         .key-white.target,
         .key-black.target {
-            box-shadow: 0 0 0 3px #f5af19, 0 0 18px rgba(245,175,25,0.85);
+            box-shadow: 0 0 0 3px var(--accent-1), 0 0 18px rgba(245,175,25,0.85);
         }
 
         /* 弹错的琴键短暂闪红，放在 .target 之后保证覆盖顺序一致 */
@@ -944,14 +956,14 @@
 
         .play-hud b {
             font-size: 19px;
-            color: #f5af19;
+            color: var(--accent-1);
             font-weight: 800;
         }
 
         .tutor-combo {
             font-size: 18px;
             font-weight: 800;
-            color: #f5af19;
+            color: var(--accent-1);
             min-height: 24px;
         }
 
@@ -992,7 +1004,7 @@
             height: 14px;
             margin-top: -5px;
             border-radius: 50%;
-            background: #f5af19;
+            background: var(--accent-1);
             cursor: pointer;
         }
         .play-rate-row input[type="range"]::-moz-range-track {
@@ -1005,12 +1017,12 @@
             height: 14px;
             border: none;
             border-radius: 50%;
-            background: #f5af19;
+            background: var(--accent-1);
             cursor: pointer;
         }
 
         .play-rate-row #playRateValue {
-            color: #f5af19;
+            color: var(--accent-1);
             font-weight: 700;
             min-width: 40px;
         }
@@ -1021,7 +1033,7 @@
 
         .tutor-done .grade {
             font-size: 26px;
-            color: #f5af19;
+            color: var(--accent-1);
         }
         /* ============================================================
            v4.0 网站层：导航 / 首屏 / 曲库 / 设置 / 导入 / 分享
@@ -1090,7 +1102,7 @@
         }
 
         .difficulty-switch button.active {
-            background: linear-gradient(135deg, #f5af19, #f12711);
+            background: var(--accent-grad);
             color: #fff;
             font-weight: 700;
             box-shadow: 0 3px 12px rgba(241,39,17,0.28);
@@ -1126,6 +1138,20 @@
             flex-wrap: wrap;
             text-align: center;
             padding: 16px 20px 4px;
+            position: relative;
+            z-index: 0;
+        }
+
+        /* 首屏氛围背景：AI 生成图已烘焙左侧渐隐，CSS 再压低透明度，不遮文案不挡点击 */
+        .app-intro::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            border-radius: 16px;
+            background: url('assets/hero-ambient.jpg') right center / cover no-repeat;
+            opacity: 0.38;
+            pointer-events: none;
         }
 
         .app-intro-copy h1 {
@@ -1146,7 +1172,7 @@
 
         .install-btn {
             border-color: rgba(245,175,25,0.45);
-            color: #f5af19;
+            color: var(--accent-1);
         }
 
         /* 演奏模式聚焦键床：收起首屏说明和频谱，给下落方块留空间 */
@@ -1170,7 +1196,7 @@
             flex-wrap: wrap;
         }
 
-        .current-song-bar b { color: #f5af19; }
+        .current-song-bar b { color: var(--accent-1); }
         .current-song-bar .meta { color: rgba(255,255,255,0.4); font-size: 12px; }
 
         .song-toolbar {
@@ -1193,7 +1219,7 @@
             outline: none;
         }
 
-        .song-toolbar input[type="search"]:focus { border-color: #f5af19; }
+        .song-toolbar input[type="search"]:focus { border-color: var(--accent-1); }
 
         .filter-chip {
             border: 1px solid rgba(255,255,255,0.12);
@@ -1206,8 +1232,8 @@
         }
 
         .filter-chip.active {
-            border-color: #f5af19;
-            color: #f5af19;
+            border-color: var(--accent-1);
+            color: var(--accent-1);
             background: rgba(245,175,25,0.12);
         }
 
@@ -1258,7 +1284,7 @@
             flex-direction: column;
             gap: 5px;
         }
-        /* 展开 95 首时不要拉出六千像素的长页：列表内部滚动，收起按钮仍在下方 */
+        /* 展开 102 首时不要拉出六千像素的长页：列表内部滚动，收起按钮仍在下方 */
         .song-list.is-expanded {
             max-height: 68vh;
             overflow-y: auto;
@@ -1278,7 +1304,7 @@
         }
         .song-row:hover { background: rgba(245,175,25,0.07); border-color: rgba(245,175,25,0.25); }
         .song-row.playing {
-            border-color: #f5af19;
+            border-color: var(--accent-1);
             background: rgba(245,175,25,0.12);
             box-shadow: 0 0 0 2px rgba(245,175,25,0.16);
         }
@@ -1296,7 +1322,7 @@
             padding: 2px 0;
             font: inherit;
         }
-        .song-main:hover .sr-title { color: #f5af19; }
+        .song-main:hover .sr-title { color: var(--accent-1); }
         .sr-title {
             font-size: 14px;
             font-weight: 650;
@@ -1319,12 +1345,12 @@
             color: rgba(255,255,255,0.55);
             white-space: nowrap;
         }
-        .song-diff { color: #f5af19; letter-spacing: 1.5px; font-size: 10px; }
+        .song-diff { color: var(--accent-1); letter-spacing: 1.5px; font-size: 10px; }
         .song-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
         .song-practice {
             border: 1px solid rgba(245,175,25,0.35);
             background: rgba(245,175,25,0.08);
-            color: #f5af19;
+            color: var(--accent-1);
             border-radius: 7px;
             padding: 5px 9px;
             font-size: 11px;
@@ -1344,7 +1370,7 @@
             cursor: pointer;
             line-height: 1;
         }
-        .song-fav.on { color: #f5af19; border-color: rgba(245,175,25,0.45); background: rgba(245,175,25,0.1); }
+        .song-fav.on { color: var(--accent-1); border-color: rgba(245,175,25,0.45); background: rgba(245,175,25,0.1); }
         .song-fav:hover { border-color: rgba(245,175,25,0.4); }
 
         @media (max-width: 768px) {
@@ -1362,8 +1388,9 @@
             }
             .song-diff, .song-key, .song-dur { display: none; }
             .song-actions { gap: 5px; }
-            .song-practice { padding: 5px 7px; font-size: 10px; }
-            .song-fav { width: 26px; height: 26px; }
+            /* 曲库行按钮命中区 ≥44px：练习按钮与收藏按钮在手机上都要好点 */
+            .song-practice { padding: 5px 7px; font-size: 10px; min-height: 44px; }
+            .song-fav { width: 44px; height: 44px; font-size: 16px; }
         }
 
         /* 手机首屏优先键床：自由演奏时把音量/音名控件放到琴键之后；
@@ -1408,7 +1435,7 @@
         .practice-pick .pp-level {
             display: block;
             font-size: 10px;
-            color: #f5af19;
+            color: var(--accent-1);
             letter-spacing: 0.6px;
             margin-bottom: 4px;
         }
@@ -1433,7 +1460,7 @@
             display: block;
             margin-top: 7px;
             font-size: 10px;
-            color: #f5af19;
+            color: var(--accent-1);
             letter-spacing: 1.5px;
         }
         .practice-pick .pp-go {
@@ -1644,9 +1671,9 @@
             background: transparent;
         }
         .modal input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
-        .modal input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #f5af19; cursor: pointer; }
+        .modal input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--accent-1); cursor: pointer; }
         .modal input[type="range"]::-moz-range-track { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
-        .modal input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: #f5af19; cursor: pointer; }
+        .modal input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: var(--accent-1); cursor: pointer; }
 
         .modal {
             width: min(620px, 100%);
@@ -1694,7 +1721,7 @@
         }
 
         .modal-section:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
-        .modal-section h3 { font-size: 13px; color: #f5af19; margin-bottom: 10px; letter-spacing: 0.4px; }
+        .modal-section h3 { font-size: 13px; color: var(--accent-1); margin-bottom: 10px; letter-spacing: 0.4px; }
 
         .setting-row {
             display: flex;
@@ -1745,7 +1772,7 @@
             line-height: 1.7;
         }
 
-        .ref-tone-readout b { color: #f5af19; font-weight: 600; }
+        .ref-tone-readout b { color: var(--accent-1); font-weight: 600; }
 
         .ref-tone-state {
             margin-top: 6px;
@@ -1790,7 +1817,7 @@
             transition: transform 0.2s;
         }
 
-        .toggle.on { background: #f5af19; }
+        .toggle.on { background: var(--accent-1); }
         .toggle.on::after { transform: translateX(18px); }
 
         .modal-actions {
@@ -1802,7 +1829,7 @@
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #f5af19, #f12711);
+            background: var(--accent-grad);
             border: 0;
             color: #fff;
             font-weight: 700;
@@ -1825,7 +1852,7 @@
             cursor: pointer;
         }
 
-        .tab-btn.active { color: #f5af19; border-color: rgba(245,175,25,0.5); background: rgba(245,175,25,0.1); }
+        .tab-btn.active { color: var(--accent-1); border-color: rgba(245,175,25,0.5); background: rgba(245,175,25,0.1); }
 
         .tab-panel[hidden] { display: none; }
 
@@ -1842,8 +1869,8 @@
         }
 
         .drop-zone:hover, .drop-zone.dragover {
-            border-color: #f5af19;
-            color: #f5af19;
+            border-color: var(--accent-1);
+            color: var(--accent-1);
             background: rgba(245,175,25,0.06);
         }
 
@@ -1879,7 +1906,7 @@
         .progress > div {
             height: 100%;
             width: 0;
-            background: linear-gradient(90deg, #f5af19, #f12711);
+            background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
             transition: width 0.25s;
         }
 
@@ -1894,7 +1921,7 @@
             line-height: 1.7;
         }
 
-        .import-result b { color: #f5af19; }
+        .import-result b { color: var(--accent-1); }
 
         /* 音频播放器 Dock */
         .audio-dock {
@@ -1941,9 +1968,9 @@
 
         .audio-dock input[type="range"] { width: 80px; height: 24px; background: transparent; }
         .audio-dock input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
-        .audio-dock input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #f5af19; cursor: pointer; }
+        .audio-dock input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--accent-1); cursor: pointer; }
         .audio-dock input[type="range"]::-moz-range-track { height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
-        .audio-dock input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: #f5af19; cursor: pointer; }
+        .audio-dock input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: var(--accent-1); cursor: pointer; }
         .audio-dock .dock-time { font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.45); font-size: 11px; }
 
         .audio-dock .dock-progress {
@@ -1959,7 +1986,7 @@
         .audio-dock .dock-progress > div {
             height: 100%;
             width: 0;
-            background: linear-gradient(90deg, #f5af19, #f12711);
+            background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
         }
 
         .toast {
@@ -2018,8 +2045,9 @@
             .topbar { padding: 8px 12px; align-items: flex-start; }
             .brand em { display: none; }
             .topbar-actions { gap: 6px; }
-            .icon-btn { padding: 6px 9px; font-size: 12px; }
-            .difficulty-switch button { padding: 5px 10px; font-size: 12px; }
+            /* 顶部按钮命中区 ≥44px（手机触摸目标下限） */
+            .icon-btn { padding: 6px 9px; font-size: 12px; min-height: 44px; }
+            .difficulty-switch button { padding: 5px 10px; font-size: 12px; min-height: 44px; }
             .keymap-rail { display: none; }
             .range-note { font-size: 11px; }
             .song-toolbar { gap: 8px; }
@@ -2027,6 +2055,119 @@
             .audio-dock { width: calc(100% - 12px); bottom: 6px; }
             .audio-dock .dock-controls input[type="range"] { width: 62px; }
             .site-footer { padding-bottom: 120px; }
+        }
+
+        /* ========== v4.17 手机竖屏演奏台 ==========
+           竖屏演奏进行中：HUD/反馈/进度条/退出改 fixed 浮层（参考 v4.12 横屏做法，
+           top 一律加 env(safe-area-inset-top)），隐藏曲库与精选卡，
+           演奏舞台（下落区+键床）拉伸占满 topbar 以下的可视区。
+           注意：本块必须放在横屏块之前——窄屏横屏（≤768px 宽）两块同时命中，
+           同名选择器让横屏规则“后到先赢”。 */
+        @media (max-width: 768px) and (orientation: portrait) {
+            /* 演奏中让位的常规内容（曲库/精选卡/提示行/页脚） */
+            body.is-playing .play-rate-row,
+            body.is-playing .tutor-song,
+            body.is-playing .tutor-hint,
+            body.is-playing .tutor-progress-text,
+            body.is-playing .mode-tabs,
+            body.is-playing .current-song-bar,
+            body.is-playing .range-note,
+            body.is-playing .piano-scroll-hint,
+            body.is-playing .key-hint,
+            body.is-playing .site-footer { display: none; }
+            body.is-playing .songs-panel,
+            body.is-playing .practice-picks,
+            body.is-playing .practice-more-row { display: none !important; }
+
+            /* 舞台占满可视区：竖屏演奏时键床拉伸到屏幕底部，其余内容不再挤占。
+               body 必须给「定高」（height 而非 min-height），否则
+               key-white 100% ← piano 100% ← piano-wrap(flex) 的百分比链解析失败，键床塌成 8px */
+            body.is-playing {
+                height: 100vh;
+                height: 100dvh;
+                overflow-y: auto;
+                padding-top: env(safe-area-inset-top);
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+            body.is-playing .app-main { flex: 1 1 auto; min-height: 0; }
+            body.is-playing .tutor-panel { padding: 0 16px; }
+            body.is-playing .tutor-stage { gap: 0; }
+            body.is-playing .piano-container {
+                flex: 1 1 auto;
+                display: flex;
+                flex-direction: column;
+                margin: 0 auto;
+                min-height: 0;
+            }
+            body.is-playing .fall-lanes { flex: 0 0 auto; }
+            /* v4.18 竖屏演奏键宽适配：与横屏同一套 21 键铺满比例。
+               ≤768px 的 38px 白键会让 21 键总宽 840px，374px 内容宽下只能横滑，
+               新手曲大量目标键落在屏外；竖屏演奏必须让整条键床都在屏内。 */
+            body.is-playing .piano-wrap { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 120px; }
+            body.is-playing .piano,
+            body.is-playing .piano-wrap .piano { width: 100%; height: 100%; }
+            body.is-playing .key-white {
+                width: calc((100% - 42px) / 21);
+                height: 100%;
+                padding-bottom: 6px;
+            }
+            body.is-playing .key-black {
+                width: calc((100% - 42px) / 21 * 0.62);
+                height: 62%;
+                padding-bottom: 4px;
+            }
+            body.is-playing .key-black.pressed { height: calc(62% - 2px); }
+
+            /* 进度条：贴着 topbar 下沿通栏 */
+            body.is-playing .tutor-progress-bar {
+                position: fixed;
+                left: 0;
+                right: 0;
+                top: calc(71px + env(safe-area-inset-top));
+                z-index: 24;
+                margin: 0;
+                width: 100%;
+            }
+            /* HUD 与退出：浮在键床上方；竖屏 topbar 一行约 69px（演奏中隐藏 brand） */
+            body.is-playing .topbar .brand { display: none; }
+            body.is-playing .play-hud {
+                position: fixed;
+                left: 10px;
+                top: calc(76px + env(safe-area-inset-top));
+                z-index: 25;
+                gap: 10px;
+                padding: 3px 10px;
+                border-radius: 8px;
+                font-size: 12px;
+                background: rgba(10,10,15,0.55);
+                backdrop-filter: blur(6px);
+            }
+            body.is-playing .tutor-feedback {
+                position: fixed;
+                left: 10px;
+                right: 10px;
+                top: calc(114px + env(safe-area-inset-top));
+                text-align: center;
+                z-index: 25;
+                min-height: 0;
+                font-size: 13px;
+                pointer-events: none;
+            }
+            body.is-playing #tutorExit {
+                position: fixed;
+                right: 10px;
+                top: calc(76px + env(safe-area-inset-top));
+                z-index: 26;
+                min-height: 44px;
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+        }
+
+        /* 窄屏（≤340px）竖屏演奏：HUD 收紧并收起幽灵手开关，避免与右侧固定退出按钮重叠 */
+        @media (max-width: 340px) and (orientation: portrait) {
+            body.is-playing .play-hud { gap: 6px; font-size: 11px; padding: 2px 8px; }
+            body.is-playing .play-hud #ghostToggle { display: none; }
         }
 
         /* ========== v4.12 手机横屏演奏台 ==========
@@ -2041,6 +2182,8 @@
             body {
                 padding-left: env(safe-area-inset-left);
                 padding-right: env(safe-area-inset-right);
+                /* 顶部安全区：刘海横屏时内容不被状态栏/刘海盖住 */
+                padding-top: env(safe-area-inset-top);
             }
             .topbar {
                 position: static;
@@ -2051,8 +2194,9 @@
             .brand b { font-size: 14px; }
             .brand em { display: none; }
             .topbar-actions { gap: 5px; flex-wrap: nowrap; }
-            .icon-btn { padding: 4px 8px; font-size: 11px; }
-            .difficulty-switch button { padding: 3px 8px; font-size: 11px; }
+            /* 横屏维持紧凑，但顶部按钮命中区 ≥40px */
+            .icon-btn { padding: 4px 8px; font-size: 11px; min-height: 40px; }
+            .difficulty-switch button { padding: 3px 8px; font-size: 11px; min-height: 40px; }
 
             .app-main { flex: 1 1 auto; min-height: 0; justify-content: flex-start; }
             /* 键床贴底：模式标签留在顶部，控件与琴键一起沉到屏幕最下方 */
@@ -2146,7 +2290,8 @@
             body.is-playing .play-hud {
                 position: fixed;
                 left: 8px;
-                top: 38px;
+                /* 顶部按钮 ≥40px 后 topbar 约 53px 高，HUD 下移避开；再让出刘海安全区 */
+                top: calc(58px + env(safe-area-inset-top));
                 z-index: 25;
                 gap: 8px;
                 padding: 3px 9px;
@@ -2158,7 +2303,7 @@
             body.is-playing .tutor-feedback {
                 position: fixed;
                 left: 50%;
-                top: 74px;
+                top: calc(92px + env(safe-area-inset-top));
                 transform: translateX(-50%);
                 z-index: 25;
                 min-height: 0;
@@ -2169,14 +2314,16 @@
                 position: fixed;
                 left: 0;
                 right: 0;
-                top: 34px;
+                top: calc(56px + env(safe-area-inset-top));
                 z-index: 24;
                 margin: 0;
+                /* 全局 min(520px,80vw) 宽会压过 left/right 的通栏意图，这里显式铺满 */
+                width: 100%;
             }
             body.is-playing #tutorExit {
                 position: fixed;
                 right: 8px;
-                top: 38px;
+                top: calc(58px + env(safe-area-inset-top));
                 z-index: 26;
                 padding: 3px 9px;
                 font-size: 10px;
@@ -2223,7 +2370,7 @@
         <div class="app-intro">
             <div class="app-intro-copy">
                 <h1>点一下琴键，直接开始</h1>
-                <span>95 首公有领域曲目 · 本地音频不上传 · 可安装到桌面</span>
+                <span>102 首公有领域曲目 · 本地音频不上传 · 可安装到桌面</span>
             </div>
             <button class="icon-btn install-btn" id="installBtn" type="button" hidden>安装 App</button>
         </div>
@@ -2438,7 +2585,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.16
+            · 落音 PianoFall v4.17
         </footer>
     </div>
 
@@ -2496,7 +2643,7 @@
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;">
                         <input type="range" id="a4Slider" min="438" max="444" step="1" value="440" style="width:120px;">
-                        <b id="a4Value" style="color:#f5af19;min-width:52px;text-align:right;">440Hz</b>
+                        <b id="a4Value" style="color:var(--accent-1);min-width:52px;text-align:right;">440Hz</b>
                     </div>
                 </div>
                 <div class="setting-row">
@@ -2526,6 +2673,19 @@
                     · MIDI <b id="refMidi">69</b> · <b id="refFreq">440.00</b> Hz
                 </div>
                 <div class="ref-tone-state" id="refToneState" role="status" aria-live="polite">未播放</div>
+            </div>
+
+            <div class="modal-section">
+                <h3>延音</h3>
+                <div class="setting-row">
+                    <div>延音余音
+                        <span class="desc">自动弹奏按音符时值停留，松手后的尾音也会变长；越大余音越足。演奏模式的按键时长不受影响。</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <input type="range" id="sustainSlider" min="0" max="100" step="1" value="50" style="width:120px;" aria-label="延音余音">
+                        <b id="sustainValue" style="color:var(--accent-1);min-width:52px;text-align:right;">50</b>
+                    </div>
+                </div>
             </div>
 
             <div class="modal-section">
@@ -2620,6 +2780,7 @@
     <script src="js/songs-more.js"></script>
     <script src="js/songs-library.js"></script>
     <script src="js/songs-full.js"></script>
+    <script src="js/songs-long.js"></script>
     <script src="js/songs-filter.js"></script>
     <script src="js/import.js"></script>
     <script>
@@ -2874,6 +3035,20 @@
             return hammerNoiseBuffer;
         }
 
+        // 延音余音（设置 → 延音余音，0–100）的单一真源：滑杆值先夹到 0–100。
+        // 自动弹奏的时值释放与释放渐隐共用这两个系数，保证"滑杆拖大，
+        // 长音停留和尾音一起变长"，而不是两套互不相干的数字。
+        function getSustainLevel() {
+            const raw = Number(appSettings.sustain);
+            if (!isFinite(raw)) return 50;
+            return Math.min(100, Math.max(0, raw));
+        }
+
+        // 0 → 0.85（与旧版固定 0.85 拍一致），100 → 1.60
+        function getSustainCoef() {
+            return 0.85 + getSustainLevel() / 100 * 0.75;
+        }
+
         // 播放音符
         function playNote(noteId, note, octave, isHarmony = false) {
             initAudio();
@@ -2976,16 +3151,28 @@
                 return;
             }
 
+            // 释放渐隐契约（设置 → 延音余音 0–100）：
+            // 这里覆盖**全部**释放路径——鼠标/键盘松键、sustainedNotes 抬踏板、
+            // 自动弹奏的 releaseScheduledNote、和声垫/幽灵手的定时释放，
+            // 尾音统一为 0.5 + sustain/100 × 1.5 秒（0.5s → 2.0s）。
+            // 演奏模式用户按键仍是 keyup 时立即从 activeNotes 释放（音游物理时长语义），
+            // 滑杆只改尾音衰减，不改按键时长与判定；
+            // releaseScheduledNote 也不经过延音踏板挂起，避免整曲播完时
+            // sustainedNotes 堆积上百个发声节点（v2.5 契约，error.md E008/E009 相邻约束）。
+            const fadeSec = 0.5 + getSustainLevel() / 100 * 1.5;
             const now = audioCtx.currentTime;
             noteData.gains.forEach(g => {
                 g.gain.cancelScheduledValues(now);
                 g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                g.gain.exponentialRampToValueAtTime(0.001, now + fadeSec);
             });
 
-            setTimeout(() => {
-                noteData.oscillators.forEach(o => { try { o.stop(); } catch(e) {} });
-            }, 600);
+            // 在音频时钟上调度停止，停止点与渐隐终点严格一致：
+            // 不用 setTimeout（墙钟与 AudioContext 时钟会漂移，且每个音符多一个定时器，
+            // 自动化计数里还会把"已释放"的音错算到之后的测量窗口）。
+            noteData.oscillators.forEach(o => {
+                try { o.stop(now + fadeSec); } catch (e) {}
+            });
 
             activeNotes.delete(noteId);
             sustainedNotes.delete(noteId);
@@ -3422,6 +3609,10 @@
         let activeHarmonyNotes = new Set();
         let melodyTimeouts = [];
         const melodyNotes = new Set();
+        // 同音重击的令牌：melodyNotes 只记 noteId，连续两个同音各有一个释放定时器，
+        // 旧定时器不能去收新音（否则长音会被上一颗同音提前截断）
+        let melodyTokenSeq = 0;
+        const melodyNoteTokens = new Map();
 
         // 曲目/和声音符按各自的时值收尾，不走延音踏板
         // （releaseKey 在延音开启时会把音挂到 sustainedNotes，整曲播完会堆积上百个发声节点）
@@ -3737,6 +3928,7 @@
             melodyTimeouts = [];
             melodyNotes.forEach(releaseScheduledNote);
             melodyNotes.clear();
+            melodyNoteTokens.clear();
             if (playingSong) {
                 playingSong.classList.remove('playing');
             }
@@ -3782,12 +3974,31 @@
 
                 if (note) {
                     const noteId = `${note}${octave}`;
+                    // 同一音名在上一颗还没收完时再次出现：先按调度路径收掉旧音再重击。
+                    // 否则 playNote 的同 ID 守卫会吞掉这次重击，且旧音的释放定时器
+                    // 会把新音一起收掉——延音拉长后这种同音碰撞会明显截断长音。
+                    if (melodyNotes.has(noteId)) {
+                        melodyNotes.delete(noteId);
+                        melodyNoteTokens.delete(noteId);
+                        releaseScheduledNote(noteId);
+                    }
                     pressKey(noteId, note, octave);
                     melodyNotes.add(noteId);
+                    // 按曲目时值释放，而不是固定 0.85 拍：
+                    // holdMs = tempo × dur × (0.85 + sustain/100 × 0.75)。
+                    // dur=2 的长音在默认 50 下停 2.45 拍，滑杆拉满停 3.2 拍；
+                    // 短音按同一系数缩放。定时器句柄仍进 melodyTimeouts，
+                    // stopAll/切歌可一次清干净（不新增第二条释放路径）。
+                    const holdMs = song.tempo * dur * getSustainCoef();
+                    const token = ++melodyTokenSeq;
+                    melodyNoteTokens.set(noteId, token);
                     melodyTimeouts.push(setTimeout(() => {
+                        // 同音已被后一次重击接管时，旧定时器不得收新音
+                        if (melodyNoteTokens.get(noteId) !== token) return;
+                        melodyNoteTokens.delete(noteId);
                         melodyNotes.delete(noteId);
                         releaseScheduledNote(noteId);
-                    }, song.tempo * 0.85));
+                    }, holdMs));
                 }
 
                 songTimeout = setTimeout(playNext, song.tempo * dur);
@@ -3842,6 +4053,7 @@
             melodyTimeouts = [];
             melodyNotes.forEach(releaseScheduledNote);
             melodyNotes.clear();
+            melodyNoteTokens.clear();
 
             // 智能和弦与根音补音
             releaseChord();
@@ -4422,7 +4634,7 @@
                 playNote(id, ev.note, ghostOctave, true);
                 harmonyTimeouts.push(setTimeout(() => {
                     if (activeHarmonyNotes.delete(id)) releaseScheduledNote(id);
-                }, Math.max(150, (ev.dur || 1) * play.beatMs * 0.9)));
+                }, Math.max(150, (ev.dur || 1) * play.beatMs * getSustainCoef())));
             }, 250);
         }
 
@@ -4695,12 +4907,14 @@
             applyBackingVolume(parseInt(document.getElementById('playBackingVol').value, 10));
             const fallLayer = document.getElementById('fallLanes');
             if (fallLayer) fallLayer.hidden = false;
+            // is-playing 会切换竖屏演奏的键宽（21 键铺满），必须先加类再量琴键，
+            // 否则方块按切换前的 840px 宽键床定位，切窄后整排方块错位（E012 同类）
+            document.body.classList.add('is-playing');
             buildPlayBlocks();
             document.getElementById('practicePicks').hidden = true;
             document.getElementById('practiceMoreRow').hidden = true;
             document.getElementById('tutorListWrap').hidden = true;
             document.getElementById('tutorStage').hidden = false;
-            document.body.classList.add('is-playing');
             document.getElementById('tutorDone').hidden = true;
             document.getElementById('tutorDoneRow').hidden = true;
             document.getElementById('tutorSongName').textContent = '正在演奏：' + (song.title || song.name) + ' · ' + difficultyStars(song.difficulty) + ' · ' + Luoyin.difficultyConfig(difficultyLevel).name + '模式';
@@ -5036,6 +5250,19 @@
             Luoyin.saveSettings({ a4: appSettings.a4 });
             updateRefToneReadout();   // 参考音读数跟着 A4 校准走
         });
+
+        // 延音余音滑杆（设置 → 延音）：0–100，实时写回 appSettings 并持久化。
+        // 自动弹奏时值（playSong）、幽灵手释放（scheduleGhostNote）与
+        // releaseNote 的渐隐时长都从这里取值，不再有第二份数字。
+        const sustainSlider = document.getElementById('sustainSlider');
+        const sustainValueEl = document.getElementById('sustainValue');
+        sustainSlider.value = appSettings.sustain;
+        sustainValueEl.textContent = appSettings.sustain;
+        sustainSlider.addEventListener('input', (e) => {
+            appSettings.sustain = parseInt(e.target.value, 10);
+            sustainValueEl.textContent = appSettings.sustain;
+            Luoyin.saveSettings({ sustain: appSettings.sustain });
+        });
         document.getElementById('playA4Btn').addEventListener('click', () => {
             initAudio();
             if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -5124,7 +5351,7 @@
             ctx.fillStyle = glow;
             ctx.fillRect(0, 0, W, H);
 
-            ctx.fillStyle = '#f5af19';
+            ctx.fillStyle = '#f5af19'; /* canvas 不支持 CSS 变量，保留字面量 */
             ctx.font = '700 38px "Microsoft YaHei", sans-serif';
             ctx.fillText('落音 PianoFall', 70, 100);
             ctx.fillStyle = 'rgba(255,255,255,0.55)';
@@ -5148,7 +5375,7 @@
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#f5af19';
+            ctx.fillStyle = '#f5af19'; /* canvas 不支持 CSS 变量，保留字面量 */
             ctx.font = '800 150px "Microsoft YaHei", sans-serif';
             ctx.fillText(result.grade, 115, boxY + 170);
             ctx.fillStyle = 'rgba(255,255,255,0.85)';
