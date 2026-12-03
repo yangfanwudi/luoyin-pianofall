@@ -2526,6 +2526,9 @@
                 <label for="playBackingVol">伴奏音量</label>
                 <input type="range" id="playBackingVol" min="0" max="100" step="5" value="25">
                 <span id="playBackingVolValue">25</span>
+                <label for="tutorVolume">主音量</label>
+                <input type="range" id="tutorVolume" min="0" max="100" value="70">
+                <span id="tutorVolumeValue">70</span>
                 <span class="play-rate-tip" id="levelHint">新手模式：默认慢速 + 幽灵手</span>
             </div>
             <div class="practice-picks" id="practicePicks"></div>
@@ -2640,7 +2643,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.19
+            · 落音 PianoFall v4.20
         </footer>
     </div>
 
@@ -3119,7 +3122,7 @@
         // 预防措施 1：新伴奏声音禁止直连 masterGain）。既有调用方都不传，
         // 三类原路由（旋律 masterGain / 演奏垫音 harmonyGain 单路 / 其他模式
         // 垫音双路）逐字节不变。
-        function playNote(noteId, note, octave, isHarmony = false, harmonyOnly = false) {
+        function playNote(noteId, note, octave, isHarmony = false, harmonyOnly = false, voice) {
             initAudio();
             if (audioCtx.state === 'suspended') audioCtx.resume();
 
@@ -3144,11 +3147,13 @@
                 return;
             }
 
-            // 和声/伴奏音符的单音电平。混音惯例：伴奏整体要比主旋律低 6~10 dB，
-            // 而 2 个音的曲目和声 / 3 个音的和弦垫会叠加，所以单音要压到旋律的
-            // 0.22（约 -13 dB）：2 音和声 ≈ 旋律 -7 dB，3 音和弦 ≈ -3.6 dB。
-            // 觉得伴奏还是响/轻，只调这个 0.22 即可
-            const lvl = isHarmony ? 0.22 : 1;
+            // v4.20 声部角色：'m' = 自动旋律（旋律声部，走 masterGain 主音量路径，
+            // 0.45）；'b' = 低音（harmonyGain 0.30，背景但有支撑）；缺省 = 原和声/伴奏
+            // 电平 0.22（行为零变化）。旧注释里的“2 音 -7.1 dB / 3 音 -3.6 dB”是
+            // v2.x 双路路由时代的测值；v3.0/E009 后演奏态和声只走 harmonyGain
+            // （0.12 × playBackingVol/50，默认 0.06），单音实际约 -34.5 dB。
+            const isAutoMelody = isHarmony && voice === 'm';
+            const lvl = isHarmony ? (voice === 'm' ? 0.45 : voice === 'b' ? 0.30 : 0.22) : 1;
 
             // 加法合成：所有分音都用精确整数倍频率，不再有 1% 失谐。
             // 每个分音独立衰减，高次谐波衰减更快；击弦噪声只负责瞬态，不参与音高。
@@ -3158,13 +3163,18 @@
             // v4.19：试听伴奏（harmonyOnly）与演奏垫音同走“只接 harmonyGain”单路；
             // 其余调用缺省 false，原双路/单路行为不变（E009 三分支契约）
             const accompBusOnly = isHarmony && harmonyOnly;
-            const bus = (padInPlayMode || accompBusOnly) ? harmonyGain : masterGain;
-            const alsoHarmony = isHarmony && !padInPlayMode && !accompBusOnly;
+            // v4.20：自动旋律属旋律声部 → masterGain（主音量滑杆控制），不接
+            // harmonyGain。这是 E009 契约的明确扩展：背景伴奏走伴奏音量总线，
+            // 自动旋律与用户旋律同走主音量路径。
+            const bus = isAutoMelody ? masterGain : ((padInPlayMode || accompBusOnly) ? harmonyGain : masterGain);
+            const alsoHarmony = isHarmony && !padInPlayMode && !accompBusOnly && !isAutoMelody;
             const now = audioCtx.currentTime;
 
-            const partials = isHarmony
-                ? [{ n: 1, a: 0.50, d: 2.4 }, { n: 2, a: 0.16, d: 1.8 }, { n: 3, a: 0.07, d: 1.2 }, { n: 4, a: 0.035, d: 0.9 }]
-                : [{ n: 1, a: 0.50, d: 3.2 }, { n: 2, a: 0.20, d: 2.6 }, { n: 3, a: 0.10, d: 2.0 }, { n: 4, a: 0.05, d: 1.4 }, { n: 5, a: 0.028, d: 1.0 }];
+            // 自动旋律用旋律音色（5 分音），背景和声/伴奏保持 4 分音
+            const melodyTimbre = !isHarmony || isAutoMelody;
+            const partials = melodyTimbre
+                ? [{ n: 1, a: 0.50, d: 3.2 }, { n: 2, a: 0.20, d: 2.6 }, { n: 3, a: 0.10, d: 2.0 }, { n: 4, a: 0.05, d: 1.4 }, { n: 5, a: 0.028, d: 1.0 }]
+                : [{ n: 1, a: 0.50, d: 2.4 }, { n: 2, a: 0.16, d: 1.8 }, { n: 3, a: 0.07, d: 1.2 }, { n: 4, a: 0.035, d: 0.9 }];
 
             partials.forEach(p => {
                 const osc = audioCtx.createOscillator();
@@ -3195,7 +3205,7 @@
                 hp.type = 'highpass';
                 hp.frequency.value = 1800;
                 const ng = audioCtx.createGain();
-                ng.gain.value = (isHarmony ? 0.012 : 0.05) * lvl;
+                ng.gain.value = ((isHarmony && !isAutoMelody) ? 0.012 : 0.05) * lvl;
                 noise.connect(hp);
                 hp.connect(ng);
                 ng.connect(bus);
@@ -3268,10 +3278,28 @@
         // ========== 音量与混响 ==========
         document.getElementById('volumeSlider').value = appSettings.volume;
         document.getElementById('reverbSlider').value = appSettings.reverb;
+        // v4.20：演奏面板的主音量滑杆与自由演奏音量双向同步（同一 volume 设置）
+        const tutorVolumeEl = document.getElementById('tutorVolume');
+        const tutorVolumeValueEl = document.getElementById('tutorVolumeValue');
+        function syncTutorVolume(v) {
+            if (tutorVolumeEl) tutorVolumeEl.value = v;
+            if (tutorVolumeValueEl) tutorVolumeValueEl.textContent = v;
+        }
+        syncTutorVolume(appSettings.volume);
         document.getElementById('volumeSlider').addEventListener('input', (e) => {
             if (masterGain) masterGain.gain.value = e.target.value / 100;
+            syncTutorVolume(e.target.value);
             Luoyin.saveSettings({ volume: parseInt(e.target.value, 10) });
         });
+        if (tutorVolumeEl) {
+            tutorVolumeEl.addEventListener('input', (e) => {
+                const v = parseInt(e.target.value, 10);
+                if (masterGain) masterGain.gain.value = v / 100;
+                document.getElementById('volumeSlider').value = v;
+                if (tutorVolumeValueEl) tutorVolumeValueEl.textContent = v;
+                Luoyin.saveSettings({ volume: v });
+            });
+        }
 
         document.getElementById('reverbSlider').addEventListener('input', (e) => {
             if (reverbNode) {
@@ -3738,7 +3766,9 @@
                 if (!isFinite(startBeat) || startBeat < 0 || startBeat >= totalBeats) return;
                 if (!isFinite(dur) || dur <= 0) return;
                 out.push({ note: e[0], octave: e[1],
-                           dur: Math.min(dur, totalBeats - startBeat), startBeat });
+                           dur: Math.min(dur, totalBeats - startBeat), startBeat,
+                           // v4.20：第 5 位声部角色（'m' 自动旋律 / 'b' 低音，缺省=背景伴奏）
+                           voice: (e[4] === 'm' || e[4] === 'b') ? e[4] : undefined });
             });
             out.sort((a, b) => a.startBeat - b.startBeat);
             return out;
@@ -3769,7 +3799,7 @@
                     previewAccompPlan.push({ note: ev.note, octave: ev.octave, dur: ev.dur, beat, ms });
                     const holdMs = Math.max(200, ev.dur * song.tempo * 0.9);
                     accompTimeouts.push(setTimeout(() => {
-                        fireAccompNote(ev.note, ev.octave, holdMs, true);
+                        fireAccompNote(ev.note, ev.octave, holdMs, true, ev.voice);
                     }, ms));
                 });
             }
@@ -3780,9 +3810,9 @@
         // F1-B2 照样出声，也不占任何琴键 DOM）。harmonyOnly 只在试听传 true：
         // 试听态 play.active=false，若走默认 isHarmony 双路，主能量会绕过滑杆
         // 直连 masterGain（E009 同病）；演奏态 isHarmony 本就只接 harmonyGain。
-        function fireAccompNote(note, octave, holdMs, harmonyOnly) {
+        function fireAccompNote(note, octave, holdMs, harmonyOnly, voice) {
             const noteId = `${note}${octave}`;
-            playNote(noteId, note, octave, true, harmonyOnly);
+            playNote(noteId, note, octave, true, harmonyOnly, voice);
             const data = activeNotes.get(noteId);
             // playNote 让位（旋律占着同 ID）或静默失败（非法音名）时没真正发声：
             // 只有当前仍标记 isHarmony 的条目才是伴奏在响，才登记 + 排释放
@@ -4630,7 +4660,10 @@
         function keyLetterFor(note, octave) {
             const noteIndex = NOTE_NAMES.indexOf(note);
             const primary = octave - baseOctave;
-            if (primary >= 0 && primary < 2) {
+            // v4.20 修复：原为 primary < 2，把第三八度（八度 5 的 C5-E5）排除，
+            // 这些方块回退成八度 3 的左手键位（C5 显示 Z），照按低两个八度。
+            // KEY_LAYOUT 覆盖该八度的 24-28 偏移（I - O = P），必须优先命中。
+            if (primary >= 0 && primary < OCTAVE_COUNT) {
                 const label = getKeyLabel(primary, noteIndex);
                 if (label) return label.toUpperCase();
             }
@@ -4665,8 +4698,14 @@
             // notes，三者都碰不到这里）。
             accompEvents(song, totalBeats).forEach(ev => {
                 evs.push({ time: startTime + ev.startBeat * beatMs / 1000, kind: 'accomp',
-                           note: ev.note, octave: ev.octave, dur: ev.dur });
+                           note: ev.note, octave: ev.octave, dur: ev.dur, voice: ev.voice });
             });
+            // 鼓组：v4.20 起可用 song.drumsOff 关闭（古典曲不配鼓机，见月光）；
+            // 无该字段的曲目行为不变
+            if (song.drumsOff) {
+                evs.sort((a, b) => a.time - b.time);
+                return evs;
+            }
             for (let b = 0; b < totalBeats; b++) {
                 const t = startTime + b * beatMs / 1000;
                 const inBar = b % 4;
@@ -4735,6 +4774,12 @@
                 }
                 if (ev.judged === 'hit') continue; // 爆裂动画接管，transform 不再更新
                 if (ev.el.style.visibility !== 'visible') ev.el.style.visibility = 'visible';
+                // v4.20：首个方块进入视野就清掉“听节奏，准备…”——它之前整曲挂着，
+                // 让用户以为还没开始（月光前奏 19 拍时尤其误导）
+                if (!play.readyCleared) {
+                    play.readyCleared = true;
+                    setTutorFeedback('', '');
+                }
                 ev.el.style.transform = `translateY(${-(dt / PLAY_LEAD) * play.laneH}px)`;
                 if (!ev.judged) {
                     if (dt < -PLAY_GOOD) {
@@ -4785,7 +4830,7 @@
                     const holdMs = Math.max(200, ev.dur * play.beatMs * 0.9);
                     accompTimeouts.push(setTimeout(() => {
                         if (!play.active) return; // stopAll 已清表，迟到回调不再出声
-                        fireAccompNote(ev.note, ev.octave, holdMs, false);
+                        fireAccompNote(ev.note, ev.octave, holdMs, false, ev.voice);
                     }, delay));
                 }
             }
@@ -5182,6 +5227,7 @@
             document.getElementById('tutorDoneRow').hidden = true;
             document.getElementById('tutorSongName').textContent = '正在演奏：' + (song.title || song.name) + ' · ' + difficultyStars(song.difficulty) + ' · ' + Luoyin.difficultyConfig(difficultyLevel).name + '模式';
             setTutorFeedback('听节奏，准备…', '');
+            play.readyCleared = false; // v4.20：首个方块进入视野时清掉“准备…”
             updateComboUI();
             updateGuideProgress();
             play.raf = requestAnimationFrame(renderFrame);
