@@ -34,6 +34,8 @@
     <style>
         /* 主题变量：背景三段渐变与金橙主强调色（纯重构，观感不变） */
         :root {
+            /* 暗色 color-scheme：让原生控件（下拉列表、滚动条）按暗色渲染 */
+            color-scheme: dark;
             --bg-deep: #0a0a0a;
             --bg-mid: #1a1a2e;
             --bg-low: #16213e;
@@ -1590,6 +1592,13 @@
             max-width: 168px;
         }
 
+        /* 下拉展开后的选项面板：Chromium / WebView 会用系统白底渲染 option，
+           暗色主题下黑字几乎不可读——统一给全部 6 个 select 的 option 指定暗底白字 */
+        select option { background-color: #171a2b; color: #fff; }
+        select option:checked { background-color: #242947; color: #fff; }
+        select option:hover,
+        select option:focus { background-color: #2b3157; color: #fff; }
+
         .range-note {
             font-size: 12px;
             color: rgba(255,255,255,0.4);
@@ -1855,6 +1864,99 @@
         .tab-btn.active { color: var(--accent-1); border-color: rgba(245,175,25,0.5); background: rgba(245,175,25,0.1); }
 
         .tab-panel[hidden] { display: none; }
+
+        /* ===== v4.21 安装指引弹层（桌面居中 dialog，手机底部抽屉） ===== */
+        /* 副标题沿用 .modal-sub 的 12px 小字，颜色从 0.42 提到 0.62：
+           0.42 在 #171a2b 上合成对比度只有约 4.0:1（WCAG AA 小字要求 4.5:1），
+           0.62 约 7.2:1，只覆盖安装指引弹层、不动其他弹窗 */
+        #installGuide .modal-sub { color: rgba(255,255,255,0.62); }
+
+        .install-warn {
+            display: block;
+            margin: 0 0 12px;
+            padding: 9px 12px;
+            border: 1px solid rgba(245,175,25,0.45);
+            background: rgba(245,175,25,0.09);
+            border-radius: 9px;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #f5d08a;
+        }
+
+        .install-wechat {
+            margin-bottom: 12px;
+            padding: 12px 14px;
+            border: 1px solid rgba(74,222,128,0.4);
+            background: rgba(74,222,128,0.07);
+            border-radius: 10px;
+        }
+
+        .install-wechat b { color: #4ade80; font-size: 13px; }
+        .install-wechat p { font-size: 12px; color: rgba(255,255,255,0.72); line-height: 1.7; margin: 6px 0 10px; }
+
+        .install-panel ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .install-step {
+            padding: 10px 12px;
+            border: 1px solid rgba(255,255,255,0.09);
+            background: rgba(255,255,255,0.035);
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.75;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .install-step b { color: #fff; }
+        .install-step code {
+            font-size: 11px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            padding: 1px 5px;
+            color: #f5d08a;
+        }
+
+        .install-step .cur-badge { display: none; }
+
+        .install-step.current { border-color: rgba(245,175,25,0.5); background: rgba(245,175,25,0.08); }
+
+        .install-step.current .cur-badge {
+            display: inline-block;
+            margin-left: 8px;
+            padding: 1px 8px;
+            border-radius: 999px;
+            background: var(--accent-grad);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .install-step.install-unsupported { border-style: dashed; border-color: rgba(255,255,255,0.16); color: rgba(255,255,255,0.5); }
+
+        @keyframes installSheetUp {
+            from { transform: translateY(24px); opacity: 0.4; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* 手机（含窄屏横屏）：底部抽屉样式；桌面保持 .modal 默认的居中 dialog */
+        @media (max-width: 768px) {
+            .install-backdrop { align-items: flex-end; padding: 10px; }
+            .install-modal {
+                width: 100%;
+                max-height: 82vh;
+                border-radius: 16px 16px 13px 13px;
+                padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+                animation: installSheetUp 0.22s ease-out;
+            }
+        }
 
         .drop-zone {
             border: 1px dashed rgba(255,255,255,0.2);
@@ -2455,15 +2557,15 @@
             <div class="control-group">
                 <label for="noteSystemSelect">音名</label>
                 <select id="noteSystemSelect" aria-label="音名体系">
+                    <option value="scientific" selected>科学音高 (C4=中央C)</option>
                     <option value="chinese">小字组 (c1=中央C)</option>
-                    <option value="scientific">科学音高 (C4=中央C)</option>
                     <option value="yamaha">Yamaha (C3=中央C)</option>
                     <option value="solfege">唱名 (do re mi)</option>
                 </select>
             </div>
             <button class="btn" id="sustainBtn" onclick="toggleSustain()">延音: 关</button>
             <button class="btn" id="octaveDown" onclick="changeOctave(-1)">◀ 八度</button>
-            <span id="octaveDisplay" style="font-size:13px;min-width:60px;text-align:center;">c - b2</span>
+            <span id="octaveDisplay" style="font-size:13px;min-width:60px;text-align:center;">C3 – B5</span>
             <button class="btn" id="octaveUp" onclick="changeOctave(1)">八度 ▶</button>
         </div>
 
@@ -2583,7 +2685,7 @@
         </div>
 
         <div class="range-note" id="rangeNote">
-            <b>本页音域：c – b2</b> · 中央C = c1 · 完整钢琴为 A0–C8，本页只展示三个八度
+            <b>本页音域：C3 – B5</b> · 中央C = C4 · 完整钢琴为 A0–C8，本页只展示三个八度
         </div>
         <div class="piano-scroll-hint">← 左右滑动琴键 →</div>
 
@@ -2643,7 +2745,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.20
+            · 落音 PianoFall v4.21
         </footer>
     </div>
 
@@ -2675,11 +2777,11 @@
                 <h3>音名与音域</h3>
                 <div class="setting-row">
                     <div>音名体系
-                        <span class="desc">默认按小字组显示：中央C = c1。可切换成你习惯的写法。</span>
+                        <span class="desc">默认按科学音高显示：中央C = C4。可切换成你习惯的写法。</span>
                     </div>
                     <select id="settingsNoteSystem" aria-label="音名体系">
+                        <option value="scientific" selected>科学音高 (C4=中央C)</option>
                         <option value="chinese">小字组 (c1=中央C)</option>
-                        <option value="scientific">科学音高 (C4=中央C)</option>
                         <option value="yamaha">Yamaha (C3=中央C)</option>
                         <option value="solfege">唱名 (do re mi)</option>
                     </select>
@@ -2825,6 +2927,68 @@
                 <button class="btn" id="shareDownloadBtn" type="button">下载成绩卡</button>
                 <button class="btn" id="shareNativeBtn" type="button">系统分享</button>
                 <button class="btn btn-primary" id="copyLinkBtn" type="button">复制链接</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- v4.21 安装指引弹层：桌面居中 dialog，手机底部抽屉；分平台 + 分浏览器步骤 -->
+    <div class="modal-backdrop install-backdrop" id="installGuide" hidden>
+        <div class="modal install-modal" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+            <button class="modal-close" type="button" data-close="installGuide" aria-label="关闭安装指引">✕</button>
+            <h2 id="installGuideTitle">安装到桌面 / 主屏幕</h2>
+            <p class="modal-sub">像 App 一样全屏打开、可离线使用。选你的平台看步骤，当前浏览器会自动标出来：</p>
+            <p class="install-warn" id="installGuideWarn" hidden role="alert"></p>
+
+            <div class="install-wechat" id="installGuideWechat" hidden>
+                <b>你正在微信里打开</b>
+                <p>微信内置浏览器无法直接安装。点右上角「…」→「在浏览器打开」；或先复制链接，粘贴到 Safari / Chrome 地址栏打开，再按下面对应平台的步骤安装。</p>
+                <button class="btn btn-primary" id="installGuideCopy" type="button">复制链接</button>
+            </div>
+
+            <div class="tabs install-tabs" role="tablist" aria-label="选择你的平台">
+                <button class="tab-btn install-tab" type="button" role="tab" id="installTabWindows" aria-controls="installPanelWindows" data-platform="windows" aria-selected="false" tabindex="-1">Windows</button>
+                <button class="tab-btn install-tab" type="button" role="tab" id="installTabAndroid" aria-controls="installPanelAndroid" data-platform="android" aria-selected="false" tabindex="-1">安卓</button>
+                <button class="tab-btn install-tab" type="button" role="tab" id="installTabIos" aria-controls="installPanelIos" data-platform="ios" aria-selected="false" tabindex="-1">iPhone · iPad</button>
+                <button class="tab-btn install-tab" type="button" role="tab" id="installTabMac" aria-controls="installPanelMac" data-platform="mac" aria-selected="false" tabindex="-1">Mac</button>
+            </div>
+
+            <div class="install-panel" id="installPanelWindows" role="tabpanel" aria-labelledby="installTabWindows" data-panel="windows" hidden>
+                <ul class="install-steps">
+                    <li class="install-step" data-browser="chrome"><b>Chrome</b>：地址栏右侧出现「安装」图标 → 点击 →「安装」；或右上角菜单 ⋮ →「投放、保存和分享」→「将页面安装为应用」。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step" data-browser="edge"><b>Edge</b>：地址栏右侧「应用可用」图标 →「安装」。装好的应用在 <code>edge://apps</code> 或「设置 → 应用 → 查看应用」里管理。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step install-unsupported" data-browser="firefox"><b>Firefox</b>：暂不支持把网站安装为应用，建议改用 Chrome 或 Edge 打开本站。</li>
+                </ul>
+            </div>
+
+            <div class="install-panel" id="installPanelAndroid" role="tabpanel" aria-labelledby="installTabAndroid" data-panel="android" hidden>
+                <ul class="install-steps">
+                    <li class="install-step" data-browser="chrome"><b>Chrome</b>：右上角菜单 ⋮ →「安装应用」（旧版叫「添加到主屏幕」）→ 确认安装。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step" data-browser="edge"><b>Edge</b>：底部「…」菜单 →「添加到手机」→ 确认。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step" data-browser="firefox"><b>Firefox</b>：右上角菜单 ⋮ →「安装」→ 确认；找不到该项就换 Chrome。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step install-unsupported" data-browser="other"><b>其他内置浏览器</b>（QQ / UC / 夸克 / 百度 / 系统自带等）：多数不支持安装，建议用 Chrome 打开本站。</li>
+                </ul>
+            </div>
+
+            <div class="install-panel" id="installPanelIos" role="tabpanel" aria-labelledby="installTabIos" data-panel="ios" hidden>
+                <ul class="install-steps">
+                    <li class="install-step" data-browser="safari"><b>Safari</b>：底部工具栏「分享」按钮（方框加向上箭头）→ 下滑找到「添加到主屏幕」→ 右上角「添加」。iPad 的分享按钮在顶部工具栏。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step" data-browser="chrome"><b>Chrome</b>：菜单「⋯」→「分享」→「添加到主屏幕」（需要 iOS 16.4 或更高）。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step" data-browser="edge"><b>Edge</b>：底部「⋯」→「分享」→「添加到主屏幕」（需要 iOS 16.4 或更高）。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step install-unsupported" data-browser="firefox"><b>Firefox</b>：不支持添加到主屏幕，建议用 Safari 打开本站。</li>
+                </ul>
+            </div>
+
+            <div class="install-panel" id="installPanelMac" role="tabpanel" aria-labelledby="installTabMac" data-panel="mac" hidden>
+                <ul class="install-steps">
+                    <li class="install-step" data-browser="safari"><b>Safari 17+</b>：菜单栏「文件」→「添加到程序坞」→「添加」（需要 macOS Sonoma 或更高版本）。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step" data-browser="chrome"><b>Chrome</b>：地址栏右侧「安装」图标 →「安装」；或菜单 →「投放、保存和分享」→「将页面安装为应用」。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step" data-browser="edge"><b>Edge</b>：地址栏右侧「应用可用」图标 →「安装」；管理入口 <code>edge://apps</code>。<span class="cur-badge">← 你现在用的</span></li>
+                    <li class="install-step install-unsupported" data-browser="firefox"><b>Firefox</b>：暂不支持把网站安装为应用，建议用 Safari 或 Chrome。</li>
+                </ul>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn" type="button" data-close="installGuide">知道了</button>
             </div>
         </div>
     </div>
@@ -5980,32 +6144,263 @@
             }
         }
 
-        // 安装 App：Android/桌面 Chrome 触发原生安装提示；iOS Safari 给出“添加到主屏幕”说明。
+        // ================================================================
+        // ========== v4.21 安装引导：按钮状态机 + 分平台指引弹层 ==========
+        // ================================================================
+        // 契约（对齐 web.dev 与 khmyznikov/pwa-install 的生产做法）：
+        // 1. standalone（display-mode 媒体查询 或 iOS navigator.standalone）→ 隐藏按钮并监听变化；
+        // 2. 只在捕获 beforeinstallprompt 后才尝试 prompt()；prompt() 只能调用一次，
+        //    调用前先摘掉引用防二次调用，prompt()+userChoice 包在 try/catch/finally，
+        //    任何异常都兜底打开手动指引弹层，绝不停在 pending；
+        // 3. 无事件（iOS / Firefox / 桌面条件未满足）→ 直接打开指引弹层；
+        // 4. appinstalled 无论从哪个入口装成功都触发 → 清引用、隐藏按钮并提示。
         let deferredInstallPrompt = null;
         const installBtn = document.getElementById('installBtn');
-        const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
-        if (installBtn && !isStandalone) installBtn.hidden = false;
+        const installGuide = document.getElementById('installGuide');
+
+        function luoyinIsStandalone() {
+            try {
+                if (window.navigator.standalone === true) return true; // iOS Safari 独立模式
+            } catch (e) {}
+            return !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        }
+
+        function refreshInstallBtn() {
+            if (installBtn) installBtn.hidden = luoyinIsStandalone();
+        }
+        refreshInstallBtn();
+        if (window.matchMedia) {
+            const standaloneMq = window.matchMedia('(display-mode: standalone)');
+            const onDisplayModeChange = () => refreshInstallBtn();
+            if (standaloneMq.addEventListener) standaloneMq.addEventListener('change', onDisplayModeChange);
+            else if (standaloneMq.addListener) standaloneMq.addListener(onDisplayModeChange); // 旧版 Safari
+        }
+
         window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
+            e.preventDefault(); // 拦下浏览器自带的 mini infobar，统一走我们的入口
             deferredInstallPrompt = e;
             if (installBtn) installBtn.hidden = false;
         });
+
         window.addEventListener('appinstalled', () => {
             deferredInstallPrompt = null;
             if (installBtn) installBtn.hidden = true;
-            showToast('已安装，可从桌面图标直接打开');
+            showToast('已安装，可从桌面 / 主屏幕图标直接打开');
         });
+
+        // ---- 平台 / 浏览器识别（自写正则，零依赖；iPadOS 13+ 默认发 Mac 桌面 UA）----
+        function luoyinDetectPlatform() {
+            const ua = navigator.userAgent || '';
+            if (/MicroMessenger/i.test(ua)) {
+                // 微信：手机版在 iOS/Android UA 上；PC 版附在 Windows/Mac/Linux 桌面 UA 上
+                if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+                if (/Android/i.test(ua)) return 'android';
+                if (/Windows NT/i.test(ua)) return 'windows';
+                if (/Mac OS X|Macintosh/i.test(ua)) return 'mac';
+                return 'windows'; // Linux 等其余 PC 端微信：按桌面浏览器步骤
+            }
+            if (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) return 'ios'; // iPadOS 桌面 UA
+            if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+            if (/Android/i.test(ua)) return 'android';
+            // Android Chrome「请求桌面网站」：X11 Linux 桌面 UA 但 maxTouchPoints 仍是触摸屏值
+            // （CrOS 是真桌面，不在此列；无触摸的 Linux 桌面/ChromeOS 走最后的桌面 Chrome 步骤）
+            if (!/CrOS/i.test(ua) && /X11|Linux x86_64/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) return 'android';
+            if (/Windows NT/i.test(ua)) return 'windows';
+            if (/Mac OS X|Macintosh/i.test(ua)) return 'mac';
+            return 'windows'; // Linux 桌面 / ChromeOS：与 Windows 同一套 Chrome/Edge 安装步骤
+        }
+
+        function luoyinInWeChat() {
+            return /MicroMessenger/i.test(navigator.userAgent || '');
+        }
+
+        function luoyinDetectBrowser() {
+            const ua = navigator.userAgent || '';
+            // Edge 三端 UA（桌面 Edg/、Android EdgA/、iOS EdgiOS）都附带 Chrome/ token，必须先判
+            if (/EdgiOS|EdgA\/|Edg\//i.test(ua)) return 'edge';
+            if (/FxiOS|Firefox\//i.test(ua)) return 'firefox';
+            // 内置/套壳浏览器 UA 普遍自带 Chrome/ token（微信/QQ/UC/夸克/小米等），必须先于 Chrome 判定
+            if (/MicroMessenger|MQQBrowser|UCBrowser|Quark|Baidu|HeyTapBrowser|VivoBrowser|OppoBrowser|MiuiBrowser/i.test(ua)) return 'other';
+            if (/CriOS|Chrome\//i.test(ua)) return 'chrome';
+            if (/Version\/[\d.]+.*Safari\//i.test(ua)) return 'safari';
+            return '';
+        }
+
+        function switchInstallTab(name) {
+            if (!installGuide) return;
+            const tabs = installGuide.querySelectorAll('.install-tab');
+            let target = null;
+            tabs.forEach((btn) => { if (btn.dataset.platform === name) target = btn; });
+            if (!target) {
+                if (name !== 'windows') switchInstallTab('windows'); // 未知值兜底
+                return;
+            }
+            tabs.forEach((btn) => {
+                const on = btn.dataset.platform === name;
+                btn.classList.toggle('active', on);
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                btn.tabIndex = on ? 0 : -1;
+            });
+            installGuide.querySelectorAll('.install-panel').forEach((panel) => {
+                panel.hidden = panel.dataset.panel !== name;
+            });
+            // 标出「你当前用的浏览器」那一步
+            const panel = installGuide.querySelector('.install-panel[data-panel="' + name + '"]');
+            const browser = luoyinDetectBrowser();
+            if (panel) {
+                panel.querySelectorAll('.install-step').forEach((step) => {
+                    step.classList.toggle('current', !!browser && step.dataset.browser === browser);
+                });
+            }
+        }
+
+        // tablist 方向键导航（a11y：tab 模式要求）
+        if (installGuide) {
+            const tablist = installGuide.querySelector('.install-tabs');
+            if (tablist) {
+                tablist.addEventListener('keydown', (e) => {
+                    const tabs = Array.prototype.slice.call(installGuide.querySelectorAll('.install-tab'));
+                    const cur = tabs.findIndex((b) => b.classList.contains('active'));
+                    let next = null;
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (cur + 1) % tabs.length;
+                    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (cur - 1 + tabs.length) % tabs.length;
+                    else if (e.key === 'Home') next = 0;
+                    else if (e.key === 'End') next = tabs.length - 1;
+                    if (next === null) return;
+                    e.preventDefault();
+                    switchInstallTab(tabs[next].dataset.platform);
+                    tabs[next].focus();
+                });
+            }
+            installGuide.querySelectorAll('.install-tab').forEach((btn) => {
+                btn.addEventListener('click', () => switchInstallTab(btn.dataset.platform));
+            });
+        }
+
+        function openInstallGuide() {
+            if (!installGuide) return;
+            // 非 HTTPS / 非 localhost：浏览器不提供安装能力，明确说明
+            const warn = document.getElementById('installGuideWarn');
+            if (warn) {
+                const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
+                const blocked = location.protocol !== 'https:' && !local;
+                warn.hidden = !blocked;
+                if (blocked) {
+                    warn.textContent = location.protocol === 'file:'
+                        ? '当前是本地 file:// 打开，浏览器不提供「安装」功能；用 https://piano.vocabfan.online/ 访问即可安装。'
+                        : '当前页面不是通过 HTTPS 打开（localhost 除外），浏览器不会提供「安装」功能；用 https://piano.vocabfan.online/ 访问后再按下面步骤安装。';
+                }
+            }
+            const wechatCard = document.getElementById('installGuideWechat');
+            if (wechatCard) wechatCard.hidden = !luoyinInWeChat();
+            switchInstallTab(luoyinDetectPlatform());
+            openModal('installGuide');
+        }
+
         if (installBtn) {
             installBtn.addEventListener('click', async () => {
-                if (deferredInstallPrompt) {
-                    deferredInstallPrompt.prompt();
-                    const choice = await deferredInstallPrompt.userChoice;
-                    if (choice && choice.outcome === 'accepted') showToast('正在安装…');
+                const promptEvent = deferredInstallPrompt;
+                if (!promptEvent) { openInstallGuide(); return; }
+                deferredInstallPrompt = null; // prompt() 只能调用一次：先摘引用防二次调用
+                try {
+                    await promptEvent.prompt(); // prompt() 本身返回 Promise：rejected（NotAllowedError 等）也要进 catch
+                    // userChoice 带超时守卫：个别浏览器它可能永不 settle，5 秒未决就切手动指引兜底
+                    let choiceTimer = null;
+                    const choice = await Promise.race([
+                        promptEvent.userChoice,
+                        new Promise((resolve) => { choiceTimer = setTimeout(() => resolve('timeout'), 5000); })
+                    ]);
+                    clearTimeout(choiceTimer);
+                    if (choice === 'timeout') {
+                        openInstallGuide(); // 原生安装框多半没弹出来：切手动指引，不停在 pending
+                    } else if (choice && choice.outcome === 'accepted') {
+                        showToast('正在安装…');
+                    }
+                    // dismissed：userChoice resolve 后浏览器通常会重新派发事件，按钮自动恢复可点
+                } catch (err) {
+                    const name = err && err.name;
+                    if (name === 'AbortError') {
+                        showToast('已取消安装');
+                    } else if (name === 'InvalidStateError') {
+                        showToast('应用可能已经装好了，看看桌面或主屏幕'); // 多为已安装，不算失败
+                    } else {
+                        showToast('浏览器安装提示不可用，看手动步骤');
+                    }
+                    openInstallGuide(); // 任何异常兜底：切手动指引，不卡死
+                } finally {
                     deferredInstallPrompt = null;
-                } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-                    showToast('Safari：点分享按钮 → 添加到主屏幕');
-                } else {
-                    showToast('Chrome/Edge：地址栏右侧安装图标，或菜单 → 安装应用');
+                }
+            });
+        }
+
+        // 指引弹层里的复制链接（微信引导用）
+        const installGuideCopy = document.getElementById('installGuideCopy');
+        if (installGuideCopy) {
+            installGuideCopy.addEventListener('click', async () => {
+                const url = location.href.split('#')[0];
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(url);
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = url;
+                        ta.setAttribute('readonly', '');
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        const copied = document.execCommand('copy'); // iOS 微信大概率走这条兜底：返回 false 必须如实报失败
+                        ta.remove();
+                        if (!copied) throw new Error('execCommand copy failed');
+                    }
+                    showToast('链接已复制，粘贴到 Safari / Chrome 打开');
+                } catch (e) {
+                    showToast('复制失败，长按地址栏手动复制');
+                }
+            });
+        }
+
+        // 指引弹层关闭后焦点回归 + Tab 焦点圈定（a11y：aria-modal=true 语义）
+        if (installGuide) {
+            let focusRestoreRuns = 0;
+            const tryRestoreFocus = () => {
+                const ae = document.activeElement;
+                // 关闭瞬间焦点还停在弹层内的按钮上，浏览器随后才把焦点退出去：
+                // 只要焦点还困在已隐藏的弹层里就下一帧再查（最多 20 帧），离开后还给安装按钮
+                if (ae && installGuide.contains(ae) && focusRestoreRuns < 20) {
+                    focusRestoreRuns += 1;
+                    requestAnimationFrame(tryRestoreFocus);
+                    return;
+                }
+                focusRestoreRuns = 0;
+                if (installBtn && !installBtn.hidden) installBtn.focus();
+            };
+            const guideObserver = new MutationObserver(() => {
+                if (!installGuide.hidden) return;
+                focusRestoreRuns = 0;
+                requestAnimationFrame(tryRestoreFocus);
+            });
+            guideObserver.observe(installGuide, { attributes: true, attributeFilter: ['hidden'] });
+
+            installGuide.addEventListener('keydown', (e) => {
+                if (e.key !== 'Tab' || installGuide.hidden) return;
+                // 只圈定当前可见（面板未隐藏）的可聚焦元素；切走的 tab 面板是 tabindex=-1
+                const focusables = Array.prototype.filter.call(
+                    installGuide.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])'),
+                    (el) => !el.disabled && el.getClientRects().length > 0
+                );
+                if (!focusables.length) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (!installGuide.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                } else if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
                 }
             });
         }

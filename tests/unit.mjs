@@ -64,10 +64,14 @@ export function run() {
   check('C4 = 261.63Hz', () => assert.ok(Math.abs(L.frequency('C', 4) - 261.6255653) < 1e-6));
   check('C3 = 130.81Hz', () => assert.ok(Math.abs(L.frequency('C', 3) - 130.8127827) < 1e-6));
   check('小字组音名', () => {
-    assert.equal(L.noteLabel('C', 3), 'c');
-    assert.equal(L.noteLabel('C', 4), 'c1');
-    assert.equal(L.noteLabel('C#', 4), '♯c1');
-    assert.equal(L.noteLabel('B', 5), 'b2');
+    assert.equal(L.noteLabel('C', 3, 'chinese'), 'c');
+    assert.equal(L.noteLabel('C', 4, 'chinese'), 'c1');
+    assert.equal(L.noteLabel('C#', 4, 'chinese'), '♯c1');
+    assert.equal(L.noteLabel('B', 5, 'chinese'), 'b2');
+  });
+  check('默认科学音高', () => {
+    assert.equal(L.DEFAULT_SETTINGS.noteSystem, 'scientific');
+    assert.equal(L.noteLabel('C', 4), 'C4');
   });
   check('科学音高 / Yamaha', () => {
     assert.equal(L.noteLabel('C', 4, 'scientific'), 'C4');
@@ -216,6 +220,65 @@ export function run() {
         const dur = n[2] || 1;
         assert.ok(dur > 0, 'duration in ' + s.name);
       }
+    }
+  });
+
+  // ---------- 旋律开头回归：本轮修复曲目的前 N 个发音音（忽略休止） ----------
+  // 时值取 n[2] || 1；跨 VM 的 notes 数组用 JSON.stringify 比较。
+  // 同一曲目重复出现，是不同修复报告给出的截断/含休止写法，逐条校验同一旋律。
+  const MELODY_HEADS = [
+    { id: 'pachelbel-canon', name: '帕赫贝尔 · 卡农', expectedHead: 'F#5:2,E5:2,D5:2,C#5:2,B4:2,A4:2,B4:2,C#5:2,D5:0.5,C#5:0.5,D5:0.5,D4:0.5,C#4:0.5,A4:0.5,E4:0.5,F#4:0.5' },
+    { id: 'fate-1', name: '贝多芬 · 命运（第一乐章）', expectedHead: 'G4:0.5,G4:0.5,G4:0.5,D#4:2,F4:0.5,F4:0.5,F4:0.5,D4:4,G4:0.5,G4:0.5,G4:0.5,G#4:0.5,G#4:0.5,G#4:0.5,G4:0.5,D#5:0.5' },
+    { id: 'troldhaugen-wedding', name: '格里格 · 特罗尔德豪根的婚礼日', expectedHead: 'A4:0.25,B4:0.25,A4:0.25,F#4:0.5,A4:0.5,D5:0.5,F#5:0.5,E5:0.5,D5:0.5,F#4:0.5,A4:0.5,B4:2.75,F#4:0.5,G#4:0.5,A4:0.5,B4:0.5' },
+    { id: 'brahms-waltz-39-15', name: '勃拉姆斯 · 圆舞曲 Op.39 No.15', expectedHead: 'C5:1.5,G#4:0.5,G#4:0.5,C5:0.5,C5:1.5,G#4:0.5,G#4:0.5,C5:0.5,C#5:0.5,D#5:0.25,C#5:0.25,C5:1,A#4:1,C5:1.5,G#4:0.5,G#4:0.5' },
+    { id: 'handel-gavotte', name: '亨德尔 · 加沃特舞曲', expectedHead: 'G4:0.5,A4:0.5,B4:1,A4:0.5,G4:0.5,D5:1,E5:0.5,F#5:0.5,G5:3,G5:0.5,F#5:0.5,F#5:0.5,E5:0.5,E5:0.5,D5:0.5,D5:0.5' },
+    { id: 'schubert-moments-3', name: '舒伯特 · 音乐瞬间 Op.94 No.3', expectedHead: 'A#4:0.25,G#4:0.5,G#4:0.25,A#4:0.25,G#4:0.5,G4:0.5,G#4:0.25,A#4:0.25,C5:1,G#4:0.25,A#4:0.25,C5:1,A#4:0.25,G#4:0.5,G#4:0.25,A#4:0.25' },
+    { id: 'tchaikovsky-january', name: '柴可夫斯基 · 四季：一月（炉边）', expectedHead: 'F#4:0.5,G#4:0.25,A4:0.25,G#4:0.5,B4:0.5,E4:0.5,A4:0.5,B4:0.5,C#5:0.5,E5:1,C#5:1,C#5:0.5,D5:0.25,E5:0.25,F#5:0.5,C#5:0.5' },
+    { id: 'beethoven-op49-2-menuet', name: '贝多芬 · 奏鸣曲 Op.49 No.2（第二乐章 小步舞曲）', expectedHead: 'G4:0.75,F#4:0.25,F#4:2,F#4:0.75,G4:0.25,G4:2,G4:0.75,B4:0.25,D5:1.5,E5:0.5,D5:0.5,C5:0.5,B4:1,G4:0.5,G4:0.75,F#4:0.25' },
+    { id: 'farewell-full', name: '送别（完整版）', expectedHead: 'G4:1,E4:1,G4:1,C5:1,A4:1,C5:1,G4:2,G4:1,C4:1,D4:1,E4:1,D4:1,C4:1,D4:2,G4:1,E4:1' },
+    { id: 'jasmine-full', name: '茉莉花（完整四句）', expectedHead: 'E4:1,E4:0.5,G4:0.5,A4:0.5,C5:0.5,C5:0.5,A4:0.5,G4:1,G4:0.5,A4:0.5,G4:1,E4:1,E4:0.5,G4:0.5,A4:0.5,C5:0.5' },
+    { id: 'auld-lang-syne-full', name: '友谊地久天长（完整版）', expectedHead: 'A4:0.5,D5:0.75,D5:0.25,D5:0.5,F#5:0.5,E5:0.5,D5:0.5,E5:0.5,F#5:0.5,D5:0.25,D5:0.75,F#5:0.5,A5:0.5,B5:1.5,D5:0.5,A5:0.75' },
+    { id: 'o-holy-night', name: 'O Holy Night（圣善夜）', expectedHead: 'E4:1,E4:0.75,E4:0.25,G4:1,G4:0.75,G4:0.25,A4:0.75,A4:0.25,F4:0.75,A4:0.25,C5:2,G4:0.75,G4:0.25,E4:0.75,D4:0.25,C4:1' },
+    { id: 'fate-1', name: '贝多芬 · 命运（第一乐章）', expectedHead: 'G4:0.5,G4:0.5,G4:0.5,D#4:2,rest:0.5,F4:0.5,F4:0.5,F4:0.5,D4:4,rest:0.5,G4:0.5,G4:0.5,G4:0.5,rest:0.5,G#4:0.5,G#4:0.5' },
+    { id: 'pachelbel-canon', name: '帕赫贝尔 · 卡农', expectedHead: 'F#5:2,E5:2,D5:2,C#5:2,B4:2,A4:2,B4:2,C#5:2,D5:0.5,C#5:0.5,D5:0.5,D4:0.5,C#4:0.5,A4:0.5,E4:0.5,F#4:0.5' },
+    { id: 'minuet', name: '巴赫 · 小步舞曲', expectedHead: 'D5:1,G4:0.5,A4:0.5,B4:0.5,C5:0.5,D5:1,G4:1,G4:1,E5:1,C5:0.5,D5:0.5,E5:0.5,F#5:0.5,G5:1,G4:1,G4:1' },
+    { id: 'song-12', name: '月光光', expectedHead: 'C4:1,C4:1,C4:1,D4:1,E4:2,D4:2,C4:1,E4:1,D4:1,D4:1,C4:4,D4:1,D4:1,D4:1,D4:1,A3:2' },
+    { id: 'song-29', name: '小夜曲', expectedHead: 'A4:0.333333,A#4:0.333333,A4:0.333333,D5:1.5,A4:0.5,G4:0.333333,A4:0.333333,G4:0.333333,D5:1,G4:0.5,A4:1.5,G4:0.5,G4:0.333333,F4:0.333333,E4:0.333333,F4:2' },
+    { id: 'song-32', name: '绣荷包', expectedHead: 'A4:1,A4:1,G4:1,E4:1,G4:1,A4:1,G4:1,A4:1,C5:1,A4:1,G4:1,A4:1,A4:1,G4:1,E4:1,D4:1' },
+    { id: 'song-33', name: '太阳出来喜洋洋', expectedHead: 'D5:1,E5:1,D5:1,C5:1,D5:2,E5:1,C5:1,D5:1,E5:1,D5:1,D5:1,C5:1,A4:1,G4:1,A4:1,C5:1' },
+    { id: 'song-34', name: '黄杨扁担', expectedHead: 'E4:1,G4:1,E4:1,G4:1,E4:1,G4:1,E4:1,G4:1,G4:1,E4:1,G4:2,A4:1,A4:1,G4:1,E4:1,G4:2' },
+    { id: 'song-35', name: '槐花几时开', expectedHead: 'C5:1,C5:1,C5:1,A4:1,A4:1,G4:1,C5:1,A4:1,A4:1,G4:1,A4:1,G4:1,E4:4,G4:2,G4:2,E4:1' },
+    { id: 'song-36', name: '龙船调', expectedHead: 'E5:1,C5:1,C5:1,C5:1,E5:1,C5:1,D5:2,C5:1,D5:1,E5:1,G5:4,G5:1,E5:1,D5:1,C5:1,D5:1' },
+    { id: 'song-37', name: '无锡景', expectedHead: 'A4:1,A4:1,G4:1,A4:1,D5:2,C5:1,D5:1,C5:1,A4:1,G4:2,A4:1,C5:1,C5:1,C5:1,A4:1,G4:1' },
+    { id: 'song-38', name: '达坂城的姑娘', expectedHead: 'A4:0.5,A4:0.5,A4:0.5,A4:0.5,C5:1,C5:1,D5:0.5,E5:0.5,D5:0.5,C5:0.5,C5:1,A4:1,D5:0.5,E5:0.5,C5:1,D5:0.5' },
+    { id: 'song-39', name: '阿里郎', expectedHead: 'G4:1.5,A4:0.5,G4:0.5,A4:0.5,C5:1.5,D5:0.5,C5:0.5,D5:0.5,E5:1,D5:0.5,E5:0.5,C5:0.5,A4:0.5,G4:1.5,A4:0.5,G4:0.5' },
+    { id: 'song-40', name: '桔梗谣', expectedHead: 'E4:1,E4:1,E4:1,E4:1,E4:1,D4:0.5,E4:0.5,G4:1,G4:1,A4:0.5,G4:0.5,E4:1.5,D4:0.5,C4:1,E4:2,E4:1' },
+    { id: 'song-41', name: '卖报歌', expectedHead: 'G4:1,G4:1,G4:2,G4:1,G4:1,G4:2,E4:1,G4:1,A4:1,G4:1,E4:2,D4:1,E4:1,G4:2,G4:1,E4:1' },
+    { id: 'song-45', name: '舒伯特 · 鳟鱼', expectedHead: 'A4:0.5,D5:0.5,D5:0.5,F#5:0.5,F#5:0.5,D5:1,A4:0.5,A4:0.5,A4:0.75,A4:0.25,E5:0.25,D5:0.25,C#5:0.25,B4:0.25,A4:1,A4:0.5' },
+    { id: 'song-46', name: '舒伯特 · 野玫瑰', expectedHead: 'E4:0.5,E4:0.5,E4:0.5,E4:0.5,G4:0.25,F4:0.25,F4:0.25,E4:0.25,D4:1,D4:0.5,D4:0.5,E4:0.5,F4:0.5,G4:1,C5:0.5,E4:0.5' },
+    { id: 'song-56', name: '斯卡布罗集市', expectedHead: 'A4:2,A4:1,E5:1,E5:1,E5:1,B4:1.5,C5:0.5,B4:1,A4:3,E5:1,G5:1,A5:2,G5:1,E5:1,F#5:1,D5:1' },
+    { id: 'song-57', name: '伦敦德里小调 / Danny Boy', expectedHead: 'B4:0.5,C5:0.5,D5:0.5,E5:1.5,D5:0.5,E5:0.5,A5:0.5,G5:0.5,E5:0.5,D5:0.5,C5:0.5,A4:1.5,C5:0.5,E5:0.5,F5:0.5,G5:1.5' },
+    { id: 'song-58', name: '夏天最后的玫瑰', expectedHead: 'C4:0.75,D4:0.25,E4:1,C5:0.5,B4:0.5,A4:0.75,G4:0.25,G4:0.5,E4:1.5,C4:0.75,D4:0.25,E4:1,G4:0.5,E4:0.5,D4:0.75,C4:0.25' },
+    { id: 'song-59', name: '红河谷', expectedHead: 'G4:1,C5:1,E5:2,E5:1,E5:1,E5:2,D5:1,E5:1,D5:1,C5:3,C5:2,G4:1,C5:1,E5:2,C5:1,E5:1' },
+    { id: 'song-60', name: '牧场上的家', expectedHead: 'G4:1,G4:1,C5:1,D5:1,E5:2,C5:0.5,B4:0.5,A4:1,F5:1,F5:1,F5:2,E5:0.5,F5:0.5,G5:1.5,C5:0.5,C5:1' },
+    { id: 'song-62', name: '桑塔露琪亚', expectedHead: 'G4:1,G4:1.5,C5:0.5,C5:0.5,B4:0.5,B4:2,F4:1,F4:1.5,A4:0.5,A4:0.5,G4:0.5,G4:2,E4:1,A4:1,G4:1,G4:0.5' },
+    { id: 'song-63', name: '我的太阳', expectedHead: 'G4:0.5,F4:0.5,E4:0.5,D4:1,C4:1,C4:0.5,D4:0.5,E4:0.5,C4:0.5,B3:1,A3:1,A3:0.5,B3:0.5,C4:0.5,D4:0.5,B3:0.75' },
+    { id: 'song-64', name: '重归苏莲托', expectedHead: 'E4:0.5,F#4:0.5,G4:0.5,A4:0.5,B4:0.5,G4:0.5,B4:1,B4:2,A4:0.5,B4:0.5,C5:0.5,A4:0.5,C5:0.5,A4:0.5,E5:1,E5:2' },
+    { id: 'fate-1', name: '贝多芬 · 命运（第一乐章）', expectedHead: 'G4:0.5,G4:0.5,G4:0.5,D#4:2' },
+    { id: 'pachelbel-canon', name: '帕赫贝尔 · 卡农', expectedHead: 'F#5:2,E5:2,D5:2,C#5:2,B4:2,A4:2,B4:2,C#5:2' }
+  ];
+  check('曲目旋律开头回归', () => {
+    for (const entry of MELODY_HEADS) {
+      const song = songs.find((s) =>
+        (entry.id && s.id === entry.id) || s.title === entry.name || s.name === entry.name);
+      assert.ok(song, '找不到曲目 ' + entry.id + ' / ' + entry.name);
+      // expectedHead 里出现 rest:* 占位时同样剔除，保持“只比发音音”的口径
+      const want = entry.expectedHead.split(',').filter((t) => !t.startsWith('rest:'));
+      const got = song.notes
+        .filter((n) => n[0] !== null)
+        .slice(0, want.length)
+        .map((n) => n[0] + n[1] + ':' + (n[2] || 1));
+      assert.equal(JSON.stringify(got), JSON.stringify(want), entry.name + ' (' + entry.id + ') 开头音');
     }
   });
 

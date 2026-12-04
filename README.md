@@ -15,11 +15,11 @@
 - 🎧 **本地音频伴奏**：导入 mp3 / wav / m4a / ogg / flac，播放 / 循环 / 调速 / 音量，全部在浏览器内处理，不上传。
 - 🎼 **MIDI 导入**：拖入 `.mid` / `.midi`，自动提取主旋律并生成可练习谱。
 - ✨ **智能扒谱**：基于 Spotify Basic Pitch，在浏览器内把独奏/清唱音频识别成可练习旋律（首次需加载约 1 MB 模型）。
-- 📱 **PWA / App**：可安装到桌面/手机，二次打开离线可用；顶栏「安装 App」按提示操作。
+- 📱 **PWA / App**：可安装到桌面/手机，二次打开离线可用。页面顶部介绍栏的「安装 App」在 Chrome/Edge 直接拉起系统安装提示，其他浏览器会打开**分平台指引弹层**（Windows / 安卓 / iPhone·iPad / Mac 四个标签，自动识别当前平台与浏览器，微信内置浏览器给出「在浏览器打开」引导，详见下文「安装到桌面 / 主屏幕」）。
 - 🤖 **Android APK**：`tools/build-apk.py` 不打 Gradle，直接把 `site/` 打进 WebView 壳；产物 `output/luoyin-v5.0-debug.apk`（约 1 MB，离线可弹、锁定横屏）。详见 `../tools/android/README.md`。
 - 🧩 **原生微信小程序**：`miniprogram-native/` 用 canvas + `wx.createWebAudioContext` 重写，个人主体可用，不依赖 web-view 与备案域名；91 首曲库、自由弹奏、演奏判定、收藏与分享。详见 `miniprogram-native/README.md`。
 - 🧱 **微信小程序壳（备选）**：`miniprogram/` 提供 WebView 外壳，适合有企业主体 + 备案域名的情况（详见 `miniprogram/README.md`）。
-- 🎨 **音名体系**：小字组（中央C = c1，默认）、科学音高（C4）、Yamaha（C3）、唱名（do re mi）随时切换。
+- 🎨 **音名体系**：科学音高（C4 = 中央C，默认）、小字组（c1）、Yamaha（C3）、唱名（do re mi）随时切换。旧存档会在升级时一次性迁移到科学音高（可在设置里切回小字组）。
 - 🎚️ **音准**：十二平均律，A4=440Hz 可微调；提供 A4 试听与 C 大调音阶自检。
 - 🎯 **标准音参考（v4.16）**：设置 → 音准 里可播放正弦参考音（默认 A4=440Hz），实时显示音名 / 中国传统音组 / MIDI / 频率，带停止按钮；只走音量滑杆，不与钢琴发声冲突。
 
@@ -33,7 +33,7 @@
 
 ## 限制与已知问题
 
-- 键床只展示三个八度（c–b2），完整钢琴为 A0–C8；可整体左右移八度。
+- 键床只展示三个八度（C3–B5），完整钢琴为 A0–C8；可整体左右移八度。
 - 演奏模式判定按主旋律单音对齐，导入复杂 MIDI 时只提取主旋律，多声部和声不参与判定。
 - 智能扒谱在浏览器内运行 Basic Pitch，长音频识别较慢；强混响/多乐器混合的音频识别效果有限。
 - 微信小程序壳 `miniprogram/` 需要 AppID + 已备案业务域名，纯套壳可能过不了审核；`miniprogram-native/` 是不依赖 web-view 的备选。
@@ -94,17 +94,31 @@ site/
 ### 测试
 
 ```powershell
-node site/tests/unit.mjs      # 26 项：音高 / 音名 / 键位 / 曲库 / MIDI
-python tools/e2e.py           # 47 项：整站回归（Playwright + 本机 Chrome）
+node site/tests/unit.mjs      # 28 项：音高 / 音名 / 键位 / 曲库 / 旋律开头回归 / MIDI
+python tools/e2e.py           # 97 项：整站回归（Playwright + 本机 Chrome）
 node tools/e2e-pitch.mjs      # 32 项：音高专项（纯 CDP，逐键频率 / 参考音 / 交互）
 ```
 
 - `tools/e2e-pitch.mjs` 不用 Playwright：它自己启动 Chrome 并走 DevTools 协议，在没有 Playwright 的环境（或子进程管道被限制的沙箱）里也能跑。
 - 音高专项会捕获真正传给 `OscillatorNode.frequency` 的值，并用 `OfflineAudioContext` 对 36 个键做实信号测频（数字信号域，**不是**声学测量）；麦克风声学验收需人工用调音器确认。
 
+## 安装到桌面 / 主屏幕（分平台）
+
+打开站点后点页面顶部介绍栏的「安装 App」（演奏进行中或手机横屏时该栏会隐藏，退出后即可看到；也可以直接用浏览器菜单安装）：Chrome / Edge 会直接弹出系统安装提示；其他浏览器打开分平台指引弹层（自动识别平台并选中对应标签，当前浏览器一步会标出「← 你现在用的」）。手动步骤如下：
+
+- **Windows · Chrome**：地址栏右侧「安装」图标 → 安装；或菜单 ⋮ → 投放、保存和分享 → 将页面安装为应用。
+- **Windows · Edge**：地址栏右侧「应用可用」图标 → 安装；装好的应用在 `edge://apps` 或「设置 → 应用 → 查看应用」里管理。
+- **安卓 · Chrome**：菜单 ⋮ → 「安装应用」（旧版叫「添加到主屏幕」）；Edge 在「…」→「添加到手机」；新版 Firefox Android 也在菜单里提供「安装」，找不到该项就用 Chrome。
+- **iPhone / iPad · Safari**：工具栏「分享」（方框加向上箭头）→「添加到主屏幕」→「添加」；iOS 16.4+ 的 Chrome / Edge 也能从「分享」里装。
+- **Mac · Safari 17+**：菜单栏「文件」→「添加到程序坞」；Chrome / Edge 同 Windows 步骤。
+- **Firefox（Windows / Mac / iOS）**：暂不支持把网站安装为应用，指引弹层会明确提示换 Chrome / Edge / Safari；Android 上的 Firefox 见上一行（部分版本可装，找不到就换 Chrome）。
+- **微信内置浏览器**：无法直接安装。点右上角「…」→「在浏览器打开」，或用指引弹层里的「复制链接」按钮粘贴到 Safari / Chrome，再按上面对应平台操作。
+- 桌面 Chrome/Edge 没弹安装提示？确认：用 https:// 访问、本站未安装过、且曾在页面点击/停留过（浏览器要求累计交互约 30 秒）；指引弹层也能随时手动完成安装。
+- 已安装（standalone 模式）时「安装 App」按钮自动隐藏；从任何入口安装成功都会触发 `appinstalled` 事件，按钮同步消失。
+
 ## App / 小程序
 
-- **PWA（推荐）**：手机/桌面浏览器打开站点，点顶栏「安装 App」或浏览器菜单“安装应用/添加到主屏幕”，即可像 App 一样全屏打开，二次打开可离线。
+- **PWA（推荐）**：见上一节分平台安装说明，安装后像 App 一样全屏打开，二次打开可离线。
 - **微信小程序**：仓库内的 `miniprogram/` 是 WebView 外壳，需要你自己的 AppID 和“业务域名”配置，详见 [miniprogram/README.md](miniprogram/README.md)。纯套壳可能过不了审核，需按实际类目评估。
 - **原生 App**：当前交付为 PWA；如需 APK/IPA，可用 Capacitor 等工具把线上 URL 包进 WebView，再走签名/上架流程。
 

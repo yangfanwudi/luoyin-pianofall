@@ -19,7 +19,7 @@
   var STORAGE_KEY = 'luoyin.settings.v1';
 
   var DEFAULT_SETTINGS = {
-    noteSystem: 'chinese',     // chinese | scientific | yamaha | solfege
+    noteSystem: 'scientific',  // chinese | scientific | yamaha | solfege；v4.21 默认 C4=中央C
     keyHints: true,
     a4: 440,
     difficulty: 'novice',      // novice | expert
@@ -48,7 +48,24 @@
     // 兼容旧版滑杆默认值
     if (typeof settings.a4 !== 'number' || settings.a4 < 430 || settings.a4 > 450) settings.a4 = 440;
     if (['novice', 'expert'].indexOf(settings.difficulty) < 0) settings.difficulty = 'novice';
-    if (['chinese', 'scientific', 'yamaha', 'solfege'].indexOf(settings.noteSystem) < 0) settings.noteSystem = 'chinese';
+    if (['chinese', 'scientific', 'yamaha', 'solfege'].indexOf(settings.noteSystem) < 0) {
+      settings.noteSystem = DEFAULT_SETTINGS.noteSystem;
+    }
+
+    // 一次性迁移 settingsVersion=2（v4.21）：页面默认音名改为科学音高。
+    // 新用户默认值已是 scientific，无需迁移；只有旧存档里存着旧默认 'chinese'
+    // 的用户会被迁到 'scientific' 并落盘。版本号只判一次：之后用户手动切回
+    // chinese 不会再被翻转。
+    var SETTINGS_VERSION = 2;
+    var storedVersion = 0;
+    try { storedVersion = parseInt(localStorage.getItem(STORAGE_KEY + '.version'), 10) || 0; } catch (e) {}
+    if (storedVersion < SETTINGS_VERSION) {
+      if (settings.noteSystem === 'chinese') {
+        settings.noteSystem = 'scientific';
+        saveSettings({ noteSystem: 'scientific' });
+      }
+      try { localStorage.setItem(STORAGE_KEY + '.version', String(SETTINGS_VERSION)); } catch (e) {}
+    }
     // 延音余音：旧存档没有这个键时用默认 50；非法/越界值夹到 0–100
     if (typeof settings.sustain !== 'number' || !isFinite(settings.sustain)) settings.sustain = DEFAULT_SETTINGS.sustain;
     settings.sustain = Math.max(0, Math.min(100, settings.sustain));
