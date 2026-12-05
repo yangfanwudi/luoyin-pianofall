@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
@@ -72,6 +72,17 @@ export function run() {
   check('默认科学音高', () => {
     assert.equal(L.DEFAULT_SETTINGS.noteSystem, 'scientific');
     assert.equal(L.noteLabel('C', 4), 'C4');
+  });
+  check('应用版本号同步', () => {
+    assert.equal(L.VERSION, '4.22.0');
+  });
+  check('manifest 图标存在且 maskable 已更新', () => {
+    const manifest = JSON.parse(read('manifest.webmanifest'));
+    const icons = manifest.icons || [];
+    const maskable = icons.filter((i) => String(i.purpose || '').indexOf('maskable') >= 0);
+    assert.equal(maskable.length, 1);
+    assert.equal(maskable[0].src, 'assets/maskable-512-v2.png');
+    for (const icon of icons) assert.ok(existsSync(join(root, icon.src)), icon.src);
   });
   check('科学音高 / Yamaha', () => {
     assert.equal(L.noteLabel('C', 4, 'scientific'), 'C4');

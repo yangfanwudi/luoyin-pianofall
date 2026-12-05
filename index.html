@@ -26,7 +26,9 @@
     <meta name="twitter:description" content="零基础也能弹一首像样的曲子：新手/高手双模式、91 首公有领域曲目、本地音频伴奏与智能扒谱。">
     <meta name="twitter:image" content="https://piano.vocabfan.online/assets/og-image.png">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
     <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"WebApplication","name":"落音 PianoFall","url":"https://piano.vocabfan.online/","applicationCategory":"MusicApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"description":"在线钢琴与智能练习，含新手/高手模式、公有领域曲库、本地音频伴奏与扒谱。"}
@@ -2504,9 +2506,105 @@
                 scroll-behavior: auto !important;
             }
         }
+        /* ========== v4.22 自由演奏横屏引导 / 竖屏滚动 / 曲库抽屉 ========== */
+        .free-rotate-bar {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 8px auto 0;
+            padding: 8px 12px;
+            max-width: 900px;
+            border: 1px solid rgba(245, 175, 25, 0.35);
+            border-radius: 10px;
+            background: rgba(245, 175, 25, 0.10);
+            color: #f5d08a;
+            font-size: 13px;
+        }
+        .free-rotate-bar[hidden] { display: none !important; }
+        .free-rotate-bar .btn { min-height: 40px; padding: 6px 12px; font-size: 13px; }
+        .piano-scroll-row {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 6px auto 0;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+        }
+        .piano-scroll-row .btn { min-height: 40px; min-width: 88px; font-size: 13px; }
+        .free-drawer-btn { display: none; }
+        #freeSongsClose { display: none; }
+        body.free-songs-open #freeSongsClose { display: inline-flex; }
+        .rotate-hint-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+        .stale-banner {
+            position: fixed;
+            left: 50%;
+            top: calc(8px + env(safe-area-inset-top));
+            transform: translateX(-50%);
+            z-index: 400;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            max-width: calc(100vw - 24px);
+            padding: 8px 12px;
+            border: 1px solid #f5af19;
+            border-radius: 10px;
+            background: #2a1a12;
+            color: #ffe0a3;
+            font-size: 12px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+        }
+        .stale-banner[hidden] { display: none !important; }
+        .stale-banner .btn { min-height: 36px; padding: 4px 10px; font-size: 12px; }
+
+        @media (max-width: 768px) and (orientation: portrait) {
+            body[data-mode="free"] .free-rotate-bar:not([hidden]),
+            body[data-mode="chord"] .free-rotate-bar:not([hidden]),
+            body[data-mode="backing"] .free-rotate-bar:not([hidden]) { display: flex; }
+            body[data-mode="free"] .piano-scroll-row,
+            body[data-mode="chord"] .piano-scroll-row,
+            body[data-mode="backing"] .piano-scroll-row { display: flex; }
+            body[data-mode="free"] .piano-scroll-hint,
+            body[data-mode="chord"] .piano-scroll-hint,
+            body[data-mode="backing"] .piano-scroll-hint { display: none; }
+        }
+
+        @media (orientation: landscape) and (max-height: 520px) {
+            body[data-mode="free"] .free-drawer-btn {
+                display: inline-flex;
+                position: fixed;
+                right: calc(8px + env(safe-area-inset-right));
+                top: calc(46px + env(safe-area-inset-top));
+                z-index: 120;
+                min-height: 40px;
+                padding: 6px 12px;
+                font-size: 13px;
+            }
+            body[data-mode="free"].free-songs-open .songs-panel {
+                display: block !important;
+                position: fixed;
+                inset: 8px;
+                z-index: 300;
+                max-width: none;
+                margin: 0;
+                padding: 12px;
+                overflow-y: auto;
+                border: 1px solid rgba(245, 175, 25, 0.35);
+                border-radius: 12px;
+                background: #10101a;
+            }
+            body[data-mode="free"].free-songs-open .songs-panel .song-list { max-height: none; }
+        }
+
     </style>
 </head>
 <body>
+    <div class="stale-banner" id="staleBanner" hidden role="alert">
+        <span>检测到旧缓存，曲库/设置可能不是最新</span>
+        <button class="btn" id="staleReloadBtn" type="button">立即更新</button>
+    </div>
     <nav class="topbar">
         <a class="brand" href="./" aria-label="落音 PianoFall 首页">
             <img src="assets/favicon.svg" alt="" width="18" height="18" loading="eager" aria-hidden="true">
@@ -2544,6 +2642,13 @@
             <button class="mode-tab" data-mode="backing" role="tab" aria-selected="false">🎵 自动伴奏</button>
             <button class="mode-tab" data-mode="tutor" role="tab" aria-selected="false">🎮 演奏模式</button>
         </div>
+
+        <div class="free-rotate-bar" id="freeRotateBar" hidden>
+            <span class="free-rotate-text">横屏弹更宽、更好按</span>
+            <button class="btn" id="freeRotateGo" type="button">转横屏</button>
+            <button class="btn" id="freeRotateDismiss" type="button">竖屏继续</button>
+        </div>
+        <button class="btn free-drawer-btn" id="freeSongDrawerBtn" type="button">🎼 曲库</button>
 
         <div class="controls mode-panel" data-mode="free">
             <div class="control-group">
@@ -2684,10 +2789,16 @@
             </div>
         </div>
 
+        <div class="piano-scroll-row" id="pianoScrollRow">
+            <button class="btn" id="pianoScrollLeft" type="button" aria-label="键床向左滚动">◀ 键床</button>
+            <span>竖屏可点左右滚动琴键</span>
+            <button class="btn" id="pianoScrollRight" type="button" aria-label="键床向右滚动">键床 ▶</button>
+        </div>
+
         <div class="range-note" id="rangeNote">
             <b>本页音域：C3 – B5</b> · 中央C = C4 · 完整钢琴为 A0–C8，本页只展示三个八度
         </div>
-        <div class="piano-scroll-hint">← 左右滑动琴键 →</div>
+        <div class="piano-scroll-hint">竖屏可点下方「键床 ◀ ▶」滚动 · 横屏更宽</div>
 
         <canvas class="visualizer" id="visualizer" aria-label="音频频谱" hidden></canvas>
 
@@ -2704,6 +2815,7 @@
                 <div class="songs-head-actions">
                     <button class="icon-btn" id="randomSongBtn" type="button">🎲 随机一首</button>
                     <button class="icon-btn" id="favoritesFilterBtn" type="button" aria-pressed="false">☆ 我的收藏</button>
+                    <button class="icon-btn" id="freeSongsClose" type="button">收起曲库</button>
                 </div>
             </div>
             <div class="song-toolbar">
@@ -2745,7 +2857,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.21
+            · 落音 PianoFall v4.22
         </footer>
     </div>
 
@@ -3001,7 +3113,10 @@
         </svg>
         <div class="rotate-hint-title">请横屏游玩</div>
         <div class="rotate-hint-sub">落音的演奏舞台在横屏下更宽更好按<br>把手机转过来，我们已经在等你了</div>
-        <button class="btn" id="rotatePortraitBtn">竖屏继续玩</button>
+        <div class="rotate-hint-actions">
+            <button class="btn" id="rotateLandscapeBtn" type="button">转横屏</button>
+            <button class="btn" id="rotatePortraitBtn" type="button">竖屏继续玩</button>
+        </div>
     </div>
     <audio id="importedAudio" loop hidden></audio>
 
@@ -3017,6 +3132,7 @@
     <script src="js/import.js"></script>
     <script>
         // ========== 音频引擎 ==========
+        const APP_VERSION = '4.22.0'; // 与 config.js 的 Luoyin.VERSION 同步；不一致时提示清旧缓存
         let audioCtx = null;
         let masterGain = null;
         let reverbNode = null;
@@ -4396,6 +4512,7 @@
         function setMode(mode) {
             if (!MODES.includes(mode)) return;
             stopAll();
+            releaseRotateControls(); // 切模式时退出我们请求的全屏/方向锁
             currentMode = mode;
             document.body.dataset.mode = mode;
             document.querySelectorAll('.mode-tab').forEach(tab => {
@@ -4407,7 +4524,9 @@
                 const modes = (panel.dataset.mode || '').split(/\s+/);
                 panel.hidden = !modes.includes(mode);
             });
+            if (mode !== 'free') document.body.classList.remove('free-songs-open');
             if (mode === 'backing') updateBackingUI();
+            refreshFreeRotateBar();
         }
 
         // 统一的停止入口：切换模式 / 停止伴奏 / 停止曲目 / 退出练习都必须走这里
@@ -5290,26 +5409,64 @@
         const rotateMedia = window.matchMedia('(max-width: 768px) and (orientation: portrait)');
         const landscapeMedia = window.matchMedia('(orientation: landscape)');
         let rotateLocked = false;    // 本次演奏由我们调用过 orientation.lock（resetGuide 对称解锁）
-        let rotateDismissed = false; // 用户点过「竖屏继续玩」，本次会话不再打扰
+        let rotateFullscreenRequested = false; // 只退出我们请求的全屏，不干扰用户自己进的全屏
+        let rotateDismissed = false; // 演奏模式：用户点过「竖屏继续玩」，本次会话不再打扰
+        const FREE_ROTATE_KEY = 'luoyin.free.rotate.dismissed';
+
+        function freeRotateDismissed() {
+            try { return sessionStorage.getItem(FREE_ROTATE_KEY) === '1'; } catch (e) { return false; }
+        }
+        function dismissFreeRotate() {
+            try { sessionStorage.setItem(FREE_ROTATE_KEY, '1'); } catch (e) {}
+        }
+
+        // 自由演奏/智能和弦/自动伴奏的手机竖屏提示条（非阻塞）
+        function refreshFreeRotateBar() {
+            const bar = document.getElementById('freeRotateBar');
+            if (!bar) return;
+            const show = rotateMedia.matches && !play.active &&
+                (currentMode === 'free' || currentMode === 'chord' || currentMode === 'backing') &&
+                !freeRotateDismissed();
+            bar.hidden = !show;
+        }
+
+        async function requestLandscapeRotation() {
+            if (luoyinInWeChat()) {
+                showToast('微信内无法自动横屏，请手动旋转手机');
+                return false;
+            }
+            try {
+                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                    rotateFullscreenRequested = true;
+                    await document.documentElement.requestFullscreen();
+                }
+                if (screen.orientation && screen.orientation.lock) {
+                    await screen.orientation.lock('landscape');
+                    rotateLocked = true;
+                    return true;
+                }
+                // 不支持 lock：不要把用户困在全屏里
+                if (rotateFullscreenRequested && document.fullscreenElement && document.exitFullscreen) {
+                    try { await document.exitFullscreen(); } catch (e) {}
+                }
+                rotateFullscreenRequested = false;
+                showToast('当前浏览器不支持方向锁定，请手动旋转手机');
+                return false;
+            } catch (e) {
+                if (rotateFullscreenRequested && document.fullscreenElement && document.exitFullscreen) {
+                    try { await document.exitFullscreen(); } catch (err) {}
+                }
+                rotateFullscreenRequested = false;
+                showToast('无法自动锁横屏，请手动旋转手机');
+                return false;
+            }
+        }
 
         function maybePromptRotate() {
             const hint = document.getElementById('rotateHint');
             if (!hint || !rotateMedia.matches || rotateDismissed) return;
             hint.hidden = false;
-            const lockLandscape = async () => {
-                try {
-                    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-                        await document.documentElement.requestFullscreen();
-                    }
-                    if (screen.orientation && screen.orientation.lock) {
-                        await screen.orientation.lock('landscape');
-                        rotateLocked = true;
-                    }
-                } catch (e) {
-                    /* iOS / 未授权：锁不了就不锁，提示层仍显示，用户手动转屏 */
-                }
-            };
-            lockLandscape();
+            requestLandscapeRotation();
         }
 
         function hideRotateHint() {
@@ -5318,12 +5475,30 @@
         }
 
         // 转到横屏后自动收起提示层（Safari 旧 API 兜底，二选一挂监听）
-        const onOrientationFlip = (e) => { if (e.matches) hideRotateHint(); };
+        const onOrientationFlip = (e) => {
+            if (e.matches) hideRotateHint();
+            refreshFreeRotateBar();
+        };
         if (landscapeMedia.addEventListener) {
             landscapeMedia.addEventListener('change', onOrientationFlip);
         } else if (landscapeMedia.addListener) {
             landscapeMedia.addListener(onOrientationFlip);
         }
+        if (rotateMedia.addEventListener) {
+            rotateMedia.addEventListener('change', refreshFreeRotateBar);
+        } else if (rotateMedia.addListener) {
+            rotateMedia.addListener(refreshFreeRotateBar);
+        }
+
+        // 用户用系统手势退出全屏时，清掉我们的状态，避免后续误 unlock/误退出
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement) {
+                rotateFullscreenRequested = false;
+                // 不在这里隐藏提示：requestFullscreen 失败也会触发 change，
+                // 隐藏会让竖屏用户看不到“请横屏/转横屏”的兜底提示。
+            }
+            refreshFreeRotateBar();
+        });
 
         function releaseRotateControls() {
             // 对称释放：我们锁过才解锁，别干扰用户自己控制的方向
@@ -5333,10 +5508,14 @@
                 } catch (e) { /* 忽略 */ }
                 rotateLocked = false;
             }
-            try {
-                if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
-            } catch (e) { /* 忽略 */ }
+            if (rotateFullscreenRequested) {
+                try {
+                    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+                } catch (e) { /* 忽略 */ }
+                rotateFullscreenRequested = false;
+            }
             hideRotateHint();
+            refreshFreeRotateBar();
         }
 
         function startGuide(index) {
@@ -6089,12 +6268,57 @@
 
         document.getElementById('rotatePortraitBtn').addEventListener('click', () => {
             rotateDismissed = true; // 会话内记住：之后进演奏不再打扰
-            hideRotateHint();
-            try {
-                // 锁方向没成功但全屏进了（个别安卓路径）：还用户一个正常竖屏
-                if (document.fullscreenElement && !rotateLocked && document.exitFullscreen) document.exitFullscreen();
-            } catch (e) { /* 忽略 */ }
+            releaseRotateControls(); // 真正退出我们请求的全屏/方向锁
         });
+
+        const rotateLandscapeBtn = document.getElementById('rotateLandscapeBtn');
+        if (rotateLandscapeBtn) {
+            rotateLandscapeBtn.addEventListener('click', async () => {
+                const ok = await requestLandscapeRotation();
+                if (ok) hideRotateHint();
+            });
+        }
+
+        const freeRotateGo = document.getElementById('freeRotateGo');
+        if (freeRotateGo) {
+            freeRotateGo.addEventListener('click', async () => {
+                const ok = await requestLandscapeRotation();
+                if (ok) refreshFreeRotateBar();
+            });
+        }
+        const freeRotateDismiss = document.getElementById('freeRotateDismiss');
+        if (freeRotateDismiss) {
+            freeRotateDismiss.addEventListener('click', () => {
+                dismissFreeRotate();
+                refreshFreeRotateBar();
+            });
+        }
+
+        const freeSongDrawerBtn = document.getElementById('freeSongDrawerBtn');
+        if (freeSongDrawerBtn) {
+            freeSongDrawerBtn.addEventListener('click', () => {
+                document.body.classList.toggle('free-songs-open');
+            });
+        }
+        const freeSongsClose = document.getElementById('freeSongsClose');
+        if (freeSongsClose) {
+            freeSongsClose.addEventListener('click', () => {
+                document.body.classList.remove('free-songs-open');
+            });
+        }
+
+        const domPianoContainer = document.querySelector('.piano-container');
+        function scrollPianoBy(dir) {
+            if (!domPianoContainer) return;
+            domPianoContainer.scrollBy({
+                left: dir * Math.max(120, domPianoContainer.clientWidth * 0.8),
+                behavior: 'smooth'
+            });
+        }
+        const pianoScrollLeft = document.getElementById('pianoScrollLeft');
+        if (pianoScrollLeft) pianoScrollLeft.addEventListener('click', () => scrollPianoBy(-1));
+        const pianoScrollRight = document.getElementById('pianoScrollRight');
+        if (pianoScrollRight) pianoScrollRight.addEventListener('click', () => scrollPianoBy(1));
 
         // 结算页的续弹入口。先取好目标索引再调 startGuide，
         // 因为 startGuide 内部 stopAll 会重置 play
@@ -6125,12 +6349,51 @@
             Luoyin.saveSettings({ playBackingVol: parseInt(e.target.value, 10) });
         });
 
+        // v4.22 旧缓存自愈：新 HTML + 旧 config/曲库 JS 时，页脚是新版但音名/曲库仍是旧版。
+        // 用版本号识别混合缓存，给出明确的「立即更新」，避免用户卡在 122 首/小字组。
+        function checkAppVersion() {
+            const banner = document.getElementById('staleBanner');
+            if (!banner) return;
+            const ok = !!(window.Luoyin && Luoyin.VERSION === APP_VERSION);
+            banner.hidden = ok;
+        }
+
+        function repairStaleCache() {
+            const reload = () => {
+                const url = location.pathname + '?v=' + Date.now() + (location.hash || '');
+                location.replace(url);
+            };
+            const jobs = [];
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                jobs.push(
+                    navigator.serviceWorker.getRegistrations()
+                        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+                        .catch(() => {})
+                );
+            }
+            if (window.caches && caches.keys) {
+                jobs.push(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => {}));
+            }
+            Promise.all(jobs).then(reload, reload);
+        }
+
+        document.getElementById('staleReloadBtn').addEventListener('click', repairStaleCache);
+
         setMode('free');
+        checkAppVersion();
+        refreshFreeRotateBar();
 
         // PWA：只在 HTTPS / 本地调试环境注册，file:// 双击打开时静默跳过
         if ('serviceWorker' in navigator &&
             (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-            navigator.serviceWorker.register('./sw.js').catch(() => {});
+            navigator.serviceWorker.register('./sw.js')
+                .then((reg) => { if (reg && reg.update) reg.update(); })
+                .catch(() => {});
+            if (navigator.serviceWorker.controller) {
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    showToast('新版本已就绪，刷新后生效');
+                });
+            }
         }
 
         // 支持 PWA 快捷方式 / 分享链接里的 ?quick=novice|expert

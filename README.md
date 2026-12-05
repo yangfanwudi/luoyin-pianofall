@@ -94,8 +94,8 @@ site/
 ### 测试
 
 ```powershell
-node site/tests/unit.mjs      # 28 项：音高 / 音名 / 键位 / 曲库 / 旋律开头回归 / MIDI
-python tools/e2e.py           # 97 项：整站回归（Playwright + 本机 Chrome）
+node site/tests/unit.mjs      # 30 项：音高 / 音名 / 键位 / 曲库 / 旋律开头回归 / manifest / MIDI
+python tools/e2e.py           # 110 项：整站回归（Playwright + 本机 Chrome）
 node tools/e2e-pitch.mjs      # 32 项：音高专项（纯 CDP，逐键频率 / 参考音 / 交互）
 ```
 
@@ -115,6 +115,7 @@ node tools/e2e-pitch.mjs      # 32 项：音高专项（纯 CDP，逐键频率 /
 - **微信内置浏览器**：无法直接安装。点右上角「…」→「在浏览器打开」，或用指引弹层里的「复制链接」按钮粘贴到 Safari / Chrome，再按上面对应平台操作。
 - 桌面 Chrome/Edge 没弹安装提示？确认：用 https:// 访问、本站未安装过、且曾在页面点击/停留过（浏览器要求累计交互约 30 秒）；指引弹层也能随时手动完成安装。
 - 已安装（standalone 模式）时「安装 App」按钮自动隐藏；从任何入口安装成功都会触发 `appinstalled` 事件，按钮同步消失。
+- **安卓旧图标/旧版本**：先卸载旧「落音」→ 清除站点数据 → 从 Chrome「安装应用」重新安装；Edge 图标右下角的小角标是 Edge 品牌叠加，不是故障，介意可改用 Chrome。
 
 ## App / 小程序
 

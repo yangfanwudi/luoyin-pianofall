@@ -1,7 +1,7 @@
 /* 落音 PianoFall v4.0 service worker
    目标：核心页面离线可用；Basic Pitch 等大文件首次使用后缓存。
    注意：GitHub Pages 子路径部署时必须用相对路径。 */
-const VERSION = 'luoyin-v4.21.0'; // v4.21：全库旋律修复 + 分平台安装引导 + 科学音高默认
+const VERSION = 'luoyin-v4.22.0'; // v4.22：自由演奏横屏 + PWA 图标 + 旧缓存自愈
 const CORE = [
   './',
   './index.html',
@@ -19,14 +19,17 @@ const CORE = [
   './assets/favicon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
-  './assets/maskable-512.png',
+  './assets/maskable-512-v2.png',
   './assets/apple-touch-icon.png',
   './assets/og-image.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(VERSION).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting())
+    caches.open(VERSION)
+      // 绕开 HTTP/CDN 缓存：v4.20.0 曾把 CDN 的旧 songs-long 钉进新 SW 缓存
+      .then((cache) => cache.addAll(CORE.map((u) => new Request(new URL(u, self.location.href).href, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -56,17 +59,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 静态资源：缓存优先，后台更新
+  // 静态资源：stale-while-revalidate —— 先回缓存，同时后台拉新。
+  // 旧版是纯 cache-first，新 HTML + 旧 JS 会一直卡在混合版本（122 首/小字组）。
   event.respondWith(
     caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
+      const network = fetch(req).then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(VERSION).then((cache) => cache.put(req, copy));
         }
         return res;
-      });
+      }).catch(() => hit);
+      return hit || network;
     })
   );
 });

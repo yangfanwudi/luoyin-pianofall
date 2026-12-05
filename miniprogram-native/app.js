@@ -3,7 +3,7 @@ const SETTINGS_KEY = 'luoyin.settings.v1';
 const FAV_KEY = 'luoyin.favorites.v1';
 
 const DEFAULTS = {
-  noteSystem: 'chinese',
+  noteSystem: 'scientific',
   volume: 70,
   a4: 440,
   hints: true,
