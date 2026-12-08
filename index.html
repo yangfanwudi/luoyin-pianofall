@@ -346,12 +346,17 @@
             .piano-container {
                 padding: 15px 15px 20px;
             }
+            /* v4.23 触控目标修复：白键 38px→44px 命中宽度（44×44 硬规则⑤）；
+               键床仍走容器内横向滚动（◀ 键床 ▶ 按钮已 ≥44px），不产生页面级横向滚动 */
             .key-white {
-                width: 38px;
+                width: 44px;
                 height: 180px;
             }
+            /* 黑键维持白键 ≈0.62 比例（与横屏/演奏态 ×0.62 一致）：
+               琴键布局里黑键夹在相邻白键之间，44px 黑键会盖住两邻键并使相邻黑键
+               （间距 46px）几乎粘连，物理上无法 ≥44px，取 27px（>24px AA 下限） */
             .key-black {
-                width: 24px;
+                width: 27px;
                 height: 110px;
             }
             .key-white .note-name,
@@ -2205,7 +2210,7 @@
             }
             body.is-playing .fall-lanes { flex: 0 0 auto; }
             /* v4.18 竖屏演奏键宽适配：与横屏同一套 21 键铺满比例。
-               ≤768px 的 38px 白键会让 21 键总宽 840px，374px 内容宽下只能横滑，
+               ≤768px 的 44px 白键会让 21 键总宽约 966px，374px 内容宽下只能横滑，
                新手曲大量目标键落在屏外；竖屏演奏必须让整条键床都在屏内。 */
             body.is-playing .piano-wrap { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 120px; }
             body.is-playing .piano,
@@ -3496,7 +3501,8 @@
                 -webkit-mask-image: linear-gradient(to right,#000 90%,transparent);
                         mask-image: linear-gradient(to right,#000 90%,transparent);
             }
-            /* 键宽/键高的既有规则（38px 白键、黑键×0.62、演奏态 21 键铺满）一律不动 */
+            /* 键宽/键高的既有规则（44px 白键[原 38px，v4.23 触控目标修复]、黑键≈白键×0.62、演奏态 21 键铺满）：
+               演奏态铺满比例不动 */
             /* 精选卡收紧：曲名 13px 仍两行内、副标隐藏 */
             .practice-pick .pp-title { font-size: 13px; }
             .practice-pick .pp-sub { display: none; }
