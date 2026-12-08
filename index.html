@@ -3530,7 +3530,7 @@
         /* ============ §2.10 手机横屏演奏台（键床与下落区几何零改动） ============ */
         @media (orientation: landscape) and (max-height: 520px) {
             /* 顶栏演奏中透明玻璃 */
-            body.is-playing .topbar { background: rgba(10,10,15,.6); backdrop-filter: blur(10px); }
+            body.is-playing .topbar { background: rgba(10,10,15,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
             .brand .mark { width: 22px; height: 22px; border-radius: 6px; }
             /* 进度条贴 topbar 下沿通栏（e2e 只断言 HUD/键床几何，进度条位置无断言） */
             body.is-playing .tutor-progress-bar {
