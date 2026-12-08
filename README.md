@@ -12,6 +12,11 @@
 - 🎵 **91 首公有领域曲目**：儿歌、中国民歌、古典主题、完整曲、圣诞颂歌、世界民谣；支持搜索、难度/分类筛选、排序、收藏和随机一首。曲库默认只列 8 首，点“显示全部 91 首”展开。单遍不足 10 秒的片段已在加载时过滤掉；列表时长就是真实时长。
 - 🎼 **完整曲**：43 首完整版——致爱丽丝（1:44，TROMPA MEI/CC BY 4.0）、悲怆第二乐章（4:00）、月光（4:36，弹琶音 + 自动旋律/低音）、土耳其进行曲（2:30）、卡农（2:56，Mutopia/CC BY 3.0）、圣母颂（3:38）、间奏曲 Op.118 No.2（4:00）、威尼斯船歌（2:39）、弦乐小夜曲（5:20）等；单遍 41 秒–5 分 20 秒，分类选「完整曲（长）」即可只看这批。
 - 🎮 **演奏模式**：默认 3 首当前难度精选，点“查看全部 91 首”才展开长列表；下落方块 + Perfect/Good/Miss 判定 + 连击 + 评级 + 成绩分享卡。
+- ⏱️ **预备拍**：演奏开始前先数 4·3·2·1（与曲速对齐的 click，慢曲自动减为 2 拍并把总长压在 4 秒内）；设置 → 演奏 里可随时关闭。
+- 🥁 **节拍器**：自由演奏内置节拍器，BPM 40–208 以 ±4 步进，4 点拍号灯逐拍点亮；切模式或停止时自动熄灭。
+- 🎙️ **录音棚**：自由演奏与演奏模式都能一键录音，停止后在录音条试听、下载音频，并一键导出标准 MIDI 文件（浏览器内零依赖编码，可在任意 DAW/在线查看器打开）。
+- 🔁 **分段练习（A–B 循环）**：演奏中两次标记进入无缝循环，专练难点段；第三次点击铺回剩余部分自然结算。
+- 🏆 **成果卡与个人最佳**：结算显示等级环、Perfect/Good/Miss 四格统计与节奏分布带，记录这首曲子该难度下的个人最佳；有 Miss 时可「从错处再练」，从第一个 Miss 的整拍位重开。
 - 🎧 **本地音频伴奏**：导入 mp3 / wav / m4a / ogg / flac，播放 / 循环 / 调速 / 音量，全部在浏览器内处理，不上传。
 - 🎼 **MIDI 导入**：拖入 `.mid` / `.midi`，自动提取主旋律并生成可练习谱。
 - ✨ **智能扒谱**：基于 Spotify Basic Pitch，在浏览器内把独奏/清唱音频识别成可练习旋律（首次需加载约 1 MB 模型）。
@@ -94,8 +99,8 @@ site/
 ### 测试
 
 ```powershell
-node site/tests/unit.mjs      # 30 项：音高 / 音名 / 键位 / 曲库 / 旋律开头回归 / manifest / MIDI
-python tools/e2e.py           # 110 项：整站回归（Playwright + 本机 Chrome）
+node site/tests/unit.mjs      # 32 项：音高 / 音名 / 键位 / 曲库 / 旋律开头回归 / manifest / MIDI / 预备拍计划 / SMF 编码
+python tools/e2e.py           # 142 项：整站回归（Playwright + 本机 Chrome；v4.23 新增练习工具用例，环境不支持的能力记 NOT TESTED 不误报）
 node tools/e2e-pitch.mjs      # 32 项：音高专项（纯 CDP，逐键频率 / 参考音 / 交互）
 ```
 
@@ -140,6 +145,7 @@ node tools/e2e-pitch.mjs      # 32 项：音高专项（纯 CDP，逐键频率 /
 - [IMSLP](https://imslp.org/) — 3 首完整曲（平安夜 CC BY-SA 4.0、O Holy Night / 小伯利恒 CC BY 4.0）
 - [TROMPA MEI encodings](https://github.com/trompamusic-encodings/Beethoven_WoO59_BreitkopfHaertel) — CC BY 4.0（致爱丽丝 MEI 编码）
 - [Bach to Basics](https://github.com/gigliof/bach-to-basics) — MIT（导入/练习交互参考）
+- [HTML5 Audio Visualizer](https://github.com/wayou/HTML5_Audio_Visualizer) — MIT（可视化器峰值帽做法参考）
 
 完整许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 

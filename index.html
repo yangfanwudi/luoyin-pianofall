@@ -2599,6 +2599,984 @@
         }
 
     </style>
+
+    <!-- ============================================================
+         skin-v423 ——「午夜音乐厅的一束追光」视觉覆盖层（A1/A2 包）
+         规格书：design/piano/spec.md §1/§2/§3/§5/§9。
+         只追加覆盖，不删改上方旧样式块任何一行；同权选择器后到先赢。
+         部分新类（eyebrow/em/.motif/.fn-black/body[data-diff]/.count-in/
+         A/B 刻度/.rec-fab/#tutorDone.result-card）由 C 包稍后提供 DOM，
+         缺失时按 §9 优雅退化。回滚 = 删除本 <style> 块。
+         ============================================================ -->
+    <style id="skin-v423">
+        /* —— §1.1 配色 token：别名 + 新 token（--accent-1/2/grad 按规格保持原值不动） —— */
+        :root {
+            --bg-1: var(--bg-mid);   /* = #0f1020 */
+            --bg-2: var(--bg-low);   /* = #141428 */
+            --panel: #171a2e;
+            /* 厅堂三段：变量名不动、只换值（旧引用自动跟随；与 meta theme-color/manifest 一致） */
+            --bg-deep: #0a0a0f;
+            --bg-mid: #0f1020;
+            --bg-low: #141428;
+            /* 暖白墨色（全部过 AA） */
+            --ink-1: #f3f0e8;
+            --ink-2: rgba(243,240,232,.66);
+            --ink-3: rgba(243,240,232,.52);
+            --line-1: rgba(255,255,255,.09);
+            /* 追光（品牌色原名原值保留） */
+            --gold: #f5af19;
+            --gold-hi: #ffd77a;
+            --amber-2: #ff9d1f;
+            --ember: #f12711;
+            --gold-fill: linear-gradient(135deg,#f5af19,#ff9d1f);
+            --ink-on-gold: #231303;
+            /* 判定色（沿用现值的具名化） */
+            --perfect:#ffd34d; --good:#7cc4ff; --ok:#4ade80; --bad:#f87171;
+            /* 象牙与乌木 */
+            --ivory-1:#fbfaf4; --ivory-2:#eeebdf; --ivory-3:#d8d3c4; --ivory-edge:#b0ab9c;
+            --ebony-1:#34343e; --ebony-2:#15151b; --ebony-3:#08080b;
+            --felt-1:#a02838;  --felt-2:#7a1f2b;
+            /* §1.2 系统字体栈（零下载） */
+            --font-ui: "Segoe UI", -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans",
+                       "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        }
+
+        /* —— §1.2 全站字体 + 数字等宽（分数/连击/准确率/时长/BPM 防抖动） —— */
+        body { font-family: var(--font-ui); }
+        button, input, select { font-family: inherit; }
+        .play-hud b, .tutor-progress-text, .dock-time, #bpmValue,
+        #playRateValue, #playBackingVolValue, #tutorVolumeValue, .ref-tone-readout {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -.01em;
+        }
+
+        /* —— §1.3.1 厅堂底：三段渐变跟随新 token + 顶部一束环境光 + 底部一线余温 —— */
+        body {
+            background:
+                radial-gradient(1100px 480px at 72% -180px, rgba(245,175,25,.06), transparent 70%),
+                radial-gradient(120% 110px at 50% 102%, rgba(245,175,25,.05), transparent 72%),
+                var(--bg-page);
+        }
+
+        /* ============ §2.1 页头 topbar ============ */
+        .topbar {
+            background: rgba(10,10,15,.72);
+            border-bottom-color: var(--line-1);
+            backdrop-filter: blur(14px) saturate(1.15);
+        }
+        /* ghost 按钮：发丝线 + 悬停金线 */
+        .icon-btn {
+            border-color: var(--line-1);
+            background: rgba(255,255,255,.04);
+            color: var(--ink-1);
+        }
+        .icon-btn:hover {
+            background: rgba(245,175,25,.08);
+            border-color: rgba(245,175,25,.5);
+            color: var(--gold-hi);
+        }
+        /* 难度分段滑块（§2.1a：::before 版，必须先补 position:relative，
+           否则 topbar/modal 两个开关的滑块都会相对 sticky/.modal 错位飞走——终审 B4） */
+        .difficulty-switch { position: relative; isolation: isolate; }
+        .difficulty-switch::before {
+            content: '';
+            position: absolute;
+            top: 3px; bottom: 3px; left: 3px;
+            width: calc(50% - 3px);
+            border-radius: 999px;
+            background: var(--gold-fill);
+            box-shadow: 0 2px 10px rgba(245,175,25,.35);
+            transition: transform .28s cubic-bezier(.22,1,.36,1);
+            z-index: -1;   /* isolation 内的负层：滑块垫在按钮文字之下 */
+        }
+        body[data-diff="expert"] .difficulty-switch::before { transform: translateX(100%); }
+        /* 覆盖 :1108-1113 的渐变+白字（AA 1.9:1 → 深墨 9.5:1） */
+        .difficulty-switch button.active {
+            color: var(--ink-on-gold);
+            font-weight: 700;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        /* ============ §2.2 首屏 hero（M1 追光亮起 + M3 文案浮现） ============ */
+        .app-intro {
+            min-height: 176px;                 /* A1 白名单例外① */
+            padding: 30px 34px 34px;           /* A1 白名单例外① */
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid rgba(245,175,25,.14);
+            -webkit-mask-image: linear-gradient(180deg,#000 84%,transparent);
+                    mask-image: linear-gradient(180deg,#000 84%,transparent);
+            animation: skinHeroBox .62s cubic-bezier(.22,1,.36,1) backwards;
+        }
+        /* 整块替换旧 :1149-1159 的 hero-ambient.jpg：右侧追光 + 左向压暗渐变（文字永远在暗区） */
+        .app-intro::before {
+            border-radius: 18px;
+            opacity: 1;   /* 旧 0.38 → 新构图自带压暗层，不再乘透明度 */
+            background:
+                linear-gradient(90deg, rgba(10,10,15,.94) 26%, rgba(10,10,15,.62) 58%, rgba(10,10,15,.22) 100%),
+                url('assets/stage-ambient.webp') right center / cover no-repeat,
+                var(--bg-1);
+            animation: skinHeroGlow .9s cubic-bezier(.22,1,.36,1) backwards;
+        }
+        .app-intro h1 {
+            font-size: clamp(26px, 3vw, 40px);
+            font-weight: 800;
+            line-height: 1.22;
+            letter-spacing: .01em;
+            color: var(--ink-1);
+            text-shadow: 0 2px 18px rgba(0,0,0,.55);
+            animation: skinCopyIn .48s cubic-bezier(.22,1,.36,1) .12s backwards;
+        }
+        .app-intro h1 em {   /* C1 的 <em> 到位后生效；em 用静态金渐变字（旧 shimmer 不再用） */
+            font-style: normal;
+            background: linear-gradient(120deg,#ffd77a,#f5af19 55%,#ff9d1f);
+            -webkit-background-clip: text;
+                    background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .eyebrow {   /* hero eyebrow + 曲库 LIBRARY 共用（DOM 归 C1） */
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .24em;
+            color: rgba(245,175,25,.8);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            animation: skinCopyIn .48s cubic-bezier(.22,1,.36,1) .05s backwards;
+        }
+        .app-intro .sub,
+        .app-intro-copy span {   /* 现 DOM 的副标 span 与 C1 未来的 .sub 双覆盖 */
+            font-size: 14px;
+            color: var(--ink-2);
+            letter-spacing: .02em;
+            margin-top: 8px;
+            animation: skinCopyIn .48s cubic-bezier(.22,1,.36,1) .2s backwards;
+        }
+        .app-intro .sub b,
+        .app-intro-copy span b { color: var(--gold); font-weight: 700; }
+        /* 安装按钮：金描边药丸（悬停填充金底深墨字） */
+        .install-btn {
+            border-color: rgba(245,175,25,.55);
+            color: var(--gold);
+            background: rgba(245,175,25,.08);
+            border-radius: 999px;
+            font-weight: 700;
+        }
+        .install-btn:hover {
+            background: var(--gold-fill);
+            color: var(--ink-on-gold);
+            border-color: transparent;
+        }
+        #installBtn { animation: skinCopyIn .48s cubic-bezier(.22,1,.36,1) .28s backwards; }
+        @keyframes skinHeroBox  { from { opacity: 0; transform: translateY(12px); } }
+        @keyframes skinHeroGlow { from { opacity: .4; transform: scale(1.05); } }
+        @keyframes skinCopyIn   { from { opacity: 0; transform: translateY(8px); } }
+        /* 手机竖屏：同一个 ::before 换竖构图（不匹配该断点则不下载竖图） */
+        @media (max-width: 768px) and (orientation: portrait) {
+            .app-intro { min-height: 150px; padding: 18px 16px 20px; }
+            .app-intro::before {
+                background:
+                    linear-gradient(180deg, rgba(10,10,15,.55), rgba(10,10,15,.86) 70%),
+                    url('assets/stage-ambient-portrait.webp') center 30% / cover no-repeat,
+                    var(--bg-1);
+            }
+        }
+
+        /* ============ §2.3 模式切换：分段轨道 + 金填充胶囊（M14） ============ */
+        .mode-tabs {
+            padding: 4px;
+            gap: 4px;
+            border-radius: 999px;
+            background: rgba(255,255,255,.05);
+            border: 1px solid var(--line-1);
+        }
+        .mode-tab {
+            position: relative;
+            isolation: isolate;
+            background: transparent;
+            border-color: transparent;
+            color: var(--ink-2);
+        }
+        .mode-tab:hover { background: rgba(255,255,255,.08); color: var(--ink-1); }
+        .mode-tab svg { width: 15px; height: 15px; }   /* C1 的内联 SVG 图标到位后生效 */
+        .mode-tab::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 999px;
+            z-index: -1;
+            background: var(--gold-fill);
+            opacity: 0;
+            transform: scale(.9);
+            transition: opacity .22s ease, transform .3s cubic-bezier(.34,1.56,.64,1);
+        }
+        /* 覆盖 :389-395 的渐变+白字（AA fail → 金填充 + 深墨） */
+        .mode-tab.active {
+            color: var(--ink-on-gold);
+            font-weight: 700;
+            background: transparent;
+            box-shadow: 0 4px 14px rgba(245,175,25,.32);
+        }
+        .mode-tab.active::before { opacity: 1; transform: scale(1); }
+
+        /* ============ §2.4 推荐曲卡：节目单卡 + 动机指纹（M16） ============ */
+        .practice-pick::before {   /* 左侧 3px 难度色脊（1★ 青 / 2★ 金 / 3★ 熔红，C1 加 data-level 后生效） */
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 3px;
+            border-radius: 12px 0 0 12px;
+            background: var(--gold);
+            opacity: .9;
+            pointer-events: none;
+        }
+        .practice-pick[data-level="1"]::before { background: #8fd3a8; }
+        .practice-pick[data-level="2"]::before { background: var(--gold); }
+        .practice-pick[data-level="3"]::before { background: var(--ember); }
+        .practice-pick .pp-title {
+            font-size: 17px;
+            font-weight: 700;
+            white-space: normal;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+                    line-clamp: 2;
+            overflow: hidden;
+        }
+        .practice-pick .pp-level { font-weight: 700; letter-spacing: .08em; }
+        /* 动机指纹：--p 映射高度；hover 逐根 scaleY（--j 由核心包写 inline，缺省整排同播） */
+        .motif {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 26px;
+            padding: 3px;
+            border-radius: 5px;
+            background: rgba(255,255,255,.045);
+            border: 1px solid rgba(255,255,255,.06);
+            overflow: hidden;
+        }
+        .motif i {
+            flex: 1;
+            border-radius: 1px 1px 0 0;
+            height: calc(22% + var(--p, .4) * 70%);
+            background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+            opacity: .85;
+        }
+        .practice-pick:hover .motif i,
+        .song-row:hover .motif i {
+            animation: skinMotifPlay .5s cubic-bezier(.22,1,.36,1) both;
+            animation-delay: calc(var(--j, 0) * 60ms);
+        }
+        @keyframes skinMotifPlay {
+            0%   { transform: scaleY(.35); }
+            60%  { transform: scaleY(1.12); }
+            100% { transform: scaleY(1); }
+        }
+        .motif-sm { width: 44px; height: 26px; }
+        /* §2.4：精选卡顶部的指纹条压在等级行上方 */
+        .practice-pick .motif { margin-bottom: 8px; }
+        /* §2.7：指纹是 .song-main 第一个孩子；把 .song-main 排成
+           「左指纹 44px + 右侧曲名/副标两行」，与 mockup-desktop-home 的 row-main 同构。
+           仅当行内真有指纹时生效（::first-child 锚定），不影响无指纹的兜底渲染。 */
+        .song-main:has(> .motif) {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            column-gap: 10px;
+            row-gap: 2px;
+            align-items: center;
+        }
+        .song-main:has(> .motif) .motif { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+        .song-main:has(> .motif) .sr-title { grid-column: 2; grid-row: 1; }
+        .song-main:has(> .motif) .sr-sub { grid-column: 2; grid-row: 2; }
+
+        /* ============ §2.5 键床：琴箱 → 舞台（M2 琴键升起 + M9 键帽下沉） ============ */
+        .piano-container {
+            border-radius: 14px;
+            padding: 14px 30px 26px;   /* A1 白名单例外②（:183 的 20/30/30 → 14/30/26） */
+            background:
+                radial-gradient(62% 68% at 50% 108%, rgba(245,175,25,.13), transparent 68%),
+                linear-gradient(180deg, rgba(23,26,46,.55), rgba(15,16,32,.65));
+            border: 1px solid rgba(245,175,25,.1);
+            box-shadow: 0 24px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+        }
+        /* 防 skin 底版泄漏：把原 ≤768 与横屏基线的 padding 原值钉回来（v4.15/v4.17 契约） */
+        @media (max-width: 768px) {
+            .piano-container { padding: 15px 15px 20px; }
+        }
+        @media (orientation: landscape) and (max-height: 520px) {
+            .piano-container { padding: 6px 8px 4px; }
+        }
+        /* fallboard + 红毡条：挂在 .piano 上（max-content 精确跟随；演奏中/横屏隐藏） */
+        .piano::before {
+            content: '';
+            position: absolute;
+            left: 0; right: 0; top: -11px;
+            height: 11px;
+            border-radius: 4px 4px 0 0;
+            background: linear-gradient(180deg,#23222b,#121118 62%,#0b0a10);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+        }
+        .piano::after {
+            content: '';
+            position: absolute;
+            left: 0; right: 0; top: -3px;
+            height: 3px;
+            background: linear-gradient(180deg, var(--felt-1), var(--felt-2));
+            box-shadow: 0 1px 2px rgba(0,0,0,.5);
+        }
+        body.is-playing .piano::before,
+        body.is-playing .piano::after { display: none; }
+        /* 白键：象牙三层 + 高光带 + 键前唇（M9：按下=transform 下沉 2px，height 不变） */
+        .key-white {
+            background: linear-gradient(180deg,#efede4 0%,var(--ivory-1) 12%,#f6f4ec 60%,var(--ivory-3) 88%,#c9c4b6 100%);
+            border: 0;
+            border-radius: 0 0 5px 5px;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,.65), inset -1px 0 0 rgba(0,0,0,.05),
+                        0 3px 0 var(--ivory-edge), 0 7px 12px rgba(0,0,0,.35);
+            transition: transform .14s cubic-bezier(.22,1,.36,1),
+                        box-shadow .14s cubic-bezier(.22,1,.36,1), filter .14s;
+        }
+        .key-white:active,
+        .key-white.pressed {
+            transform: translateY(2px);
+            filter: brightness(.955);
+            transition-duration: 0ms;
+            box-shadow: inset 0 2px 3px rgba(0,0,0,.16), 0 1px 0 #a8a394, 0 2px 4px rgba(0,0,0,.3);
+        }
+        /* 黑键：乌木 + 顶面斜光（背景第一层画，::after 留给目标光池）；按下沉用 transform */
+        .key-black {
+            background:
+                linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 9%),
+                linear-gradient(180deg, var(--ebony-1) 0%, var(--ebony-2) 55%, var(--ebony-3) 100%);
+            box-shadow: inset -2px 0 2px rgba(0,0,0,.5), inset 2px 0 2px rgba(255,255,255,.05),
+                        0 5px 7px rgba(0,0,0,.5);
+            transition: transform .14s cubic-bezier(.22,1,.36,1),
+                        box-shadow .14s cubic-bezier(.22,1,.36,1), filter .14s;
+        }
+        /* 按下不改变高度：四个上下文各自把 pressed/:active 高度钉回未按值（终审 B2）。
+           桌面 140px == 基准值（:247），仅作显式中和；横屏 62% / ≤768 竖屏 110px / 竖屏演奏 62% */
+        .key-black:active,
+        .key-black.pressed {
+            transform: translateX(-50%) translateY(2px);
+            filter: brightness(1.12);
+            height: 140px;
+            transition-duration: 0ms;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 3px rgba(0,0,0,.55);
+        }
+        @media (orientation: landscape) and (max-height: 520px) {
+            .key-black:active,
+            .key-black.pressed { height: 62%; }          /* 钉回横屏基准（:2431-2435） */
+        }
+        @media (max-width: 768px) and (orientation: portrait) {
+            body:not(.is-playing) .key-black:active,
+            body:not(.is-playing) .key-black.pressed { height: 110px; }   /* 钉回 ≤768 竖屏基准（:353-355） */
+            body.is-playing .key-black:active,
+            body.is-playing .key-black.pressed { height: 62%; }           /* 同权 0,3,1 覆盖 :2223 的 calc(62% - 2px) */
+        }
+        /* 标签对比度修复（旧 #aaa/#bbb/#b8870f 均 AA fail） */
+        .key-white .note-name { font-size: 11px; font-weight: 600; color: #666254; }
+        .key-black .note-name { font-size: 9px; font-weight: 600; color: #c9c9d2; }
+        .key-white.central-c::before { color: #7d5500; background: rgba(245,175,25,.25); }
+        /* 键位条芯片微调（29 个断言的类名/结构不动） */
+        .keymap-rail .km-label {
+            color: #b8b3a4;
+            background: rgba(255,255,255,.07);
+            border-color: rgba(255,255,255,.16);
+        }
+        .keymap-rail .km-label.black-key {
+            color: #c9d1e4;
+            background: rgba(0,0,0,.5);
+            border-color: rgba(255,255,255,.22);
+        }
+        /* —— M2 琴键升起：白键逐键 16ms，黑键=左侧白键序×16ms+140ms（buildPiano 先 21 白键
+           后 15 黑键，nth-child 与 DOM 序一一对应）；body.is-playing 下禁用 —— */
+        .piano .key-white { animation: skinKeyRiseWhite .48s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--i, 0) * 16ms); }
+        .piano .key-black { animation: skinKeyRiseBlack .48s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(var(--i, 0) * 16ms + 140ms); }
+        body.is-playing .key-white,
+        body.is-playing .key-black { animation: none; }
+        @keyframes skinKeyRiseWhite { from { opacity: 0; transform: translateY(16px); } }
+        @keyframes skinKeyRiseBlack { from { opacity: 0; transform: translateX(-50%) translateY(16px); } } /* E007：黑键必须带 translateX(-50%) */
+        .piano .key-white:nth-child(1)  { --i: 0; }
+        .piano .key-white:nth-child(2)  { --i: 1; }
+        .piano .key-white:nth-child(3)  { --i: 2; }
+        .piano .key-white:nth-child(4)  { --i: 3; }
+        .piano .key-white:nth-child(5)  { --i: 4; }
+        .piano .key-white:nth-child(6)  { --i: 5; }
+        .piano .key-white:nth-child(7)  { --i: 6; }
+        .piano .key-white:nth-child(8)  { --i: 7; }
+        .piano .key-white:nth-child(9)  { --i: 8; }
+        .piano .key-white:nth-child(10) { --i: 9; }
+        .piano .key-white:nth-child(11) { --i: 10; }
+        .piano .key-white:nth-child(12) { --i: 11; }
+        .piano .key-white:nth-child(13) { --i: 12; }
+        .piano .key-white:nth-child(14) { --i: 13; }
+        .piano .key-white:nth-child(15) { --i: 14; }
+        .piano .key-white:nth-child(16) { --i: 15; }
+        .piano .key-white:nth-child(17) { --i: 16; }
+        .piano .key-white:nth-child(18) { --i: 17; }
+        .piano .key-white:nth-child(19) { --i: 18; }
+        .piano .key-white:nth-child(20) { --i: 19; }
+        .piano .key-white:nth-child(21) { --i: 20; }
+        .piano .key-black:nth-child(22) { --i: 0; }
+        .piano .key-black:nth-child(23) { --i: 1; }
+        .piano .key-black:nth-child(24) { --i: 3; }
+        .piano .key-black:nth-child(25) { --i: 4; }
+        .piano .key-black:nth-child(26) { --i: 5; }
+        .piano .key-black:nth-child(27) { --i: 7; }
+        .piano .key-black:nth-child(28) { --i: 8; }
+        .piano .key-black:nth-child(29) { --i: 10; }
+        .piano .key-black:nth-child(30) { --i: 11; }
+        .piano .key-black:nth-child(31) { --i: 12; }
+        .piano .key-black:nth-child(32) { --i: 14; }
+        .piano .key-black:nth-child(33) { --i: 15; }
+        .piano .key-black:nth-child(34) { --i: 17; }
+        .piano .key-black:nth-child(35) { --i: 18; }
+        .piano .key-black:nth-child(36) { --i: 19; }
+
+        /* ============ §2.6 演奏舞台（M4 幕启 / M5 倒数 / M7-M12 沿用换皮） ============ */
+        /* 下落区：0.5s 网格线（100%/5.2 = 2.6s 内每 0.5s 一条）+ 顶部渐隐 */
+        .fall-lanes {
+            background: repeating-linear-gradient(to top,
+                rgba(255,255,255,.05) 0 1px, transparent 1px calc(100% / 5.2));
+            transition: opacity .26s ease, transform .26s cubic-bezier(.22,1,.36,1);
+        }
+        @starting-style { .fall-lanes { opacity: 0; transform: translateY(8px); } }   /* M4 幕启 */
+        .fall-lanes::before {
+            content: '';
+            position: absolute;
+            left: 0; right: 0; top: 0;
+            height: 26%;
+            z-index: 3;
+            pointer-events: none;
+            background: linear-gradient(180deg,#0e0f1c 0%,rgba(14,15,28,.55) 45%,transparent 100%);
+        }
+        /* 判定线（保留 ::after 结构）：亮金 + 光柱 */
+        .fall-lanes::after {
+            height: 2px;
+            background: linear-gradient(90deg, rgba(245,175,25,.1), rgba(255,215,122,.95) 30% 70%, rgba(245,175,25,.1));
+            box-shadow: 0 0 12px rgba(245,175,25,.65), 0 -10px 26px rgba(245,175,25,.28);
+        }
+        /* 熔金方块（白键位）与熔铜方块（黑键位，.fn-black 由 C1 加；缺类时全部呈熔金=优雅降级） */
+        .fall-note {
+            color: var(--ink-on-gold);
+            background: linear-gradient(180deg,#ffe9a8 0%,#f7b733 46%,#f2a413 100%);
+            box-shadow: 0 0 14px rgba(245,175,25,.4), inset 0 1px 0 rgba(255,255,255,.55),
+                        inset 0 -3px 0 rgba(194,88,4,.55);
+        }
+        .fall-note .fn-key { font-size: 15px; font-weight: 800; }
+        .fall-note .fn-name { font-size: 9px; font-weight: 700; opacity: .72; }
+        .fall-note.fn-black {
+            background: linear-gradient(180deg,#ffcf8a 0%,#f7a94e 46%,#e07b1a 100%);
+            box-shadow: 0 0 12px rgba(240,138,18,.4), inset 0 1px 0 rgba(255,255,255,.45),
+                        inset 0 0 0 1px rgba(120,53,4,.4);
+        }
+        .fall-note.missed { filter: grayscale(1); opacity: .4; }
+        /* 命中特效换皮（fallBurst/judgeFloat 等关键帧沿用，M7/M8） */
+        .judge-pop {
+            font-weight: 800;
+            letter-spacing: .1em;
+            text-shadow: 0 0 14px rgba(255,211,77,.65), 0 1px 4px rgba(0,0,0,.6);
+        }
+        .hit-ring {
+            border-color: rgba(255,211,77,.9);
+            box-shadow: 0 0 16px rgba(255,211,77,.55);
+        }
+        .hit-particle {   /* 金箔粒子（euphony 径向渐变贴图思路的 CSS 复刻） */
+            width: 6px; height: 6px;
+            border-radius: 2px;
+            box-shadow: 0 0 6px rgba(245,175,25,.8);
+            background: radial-gradient(circle,#fff6d0 0 30%,#f5af19 62%,rgba(245,175,25,0) 100%);
+        }
+        .lane-heat {
+            background: linear-gradient(180deg, transparent, rgba(241,39,17,.12) 55%, rgba(245,175,25,.26));
+        }
+        /* HUD 玻璃芯片（id 不变；#ghostToggle 是 button 不受 >span 影响） */
+        .play-hud { gap: 10px; }
+        .play-hud > span {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 7px;
+            padding: 7px 13px;
+            border-radius: 11px;
+            background: rgba(23,26,46,.66);
+            border: 1px solid var(--line-1);
+            backdrop-filter: blur(10px);
+            font-size: 11px;
+            color: var(--ink-2);
+        }
+        .play-hud b {
+            font-size: 19px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -.01em;
+            color: var(--ink-1);
+        }
+        .play-hud .tutor-combo { color: var(--gold); }
+        .play-hud .tutor-combo b { color: var(--gold); }
+        #playAcc { color: var(--good); }   /* 准确率=冷色蓝，与 Good 判定同色系 */
+        /* 进度条：4px 细轨 + 金色发光填充（保留 #tutorProgressFill 与 width 语义） */
+        .tutor-progress-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); }
+        .tutor-progress-bar > div {
+            background: linear-gradient(90deg, var(--gold), var(--gold-hi));
+            box-shadow: 0 0 10px rgba(245,175,25,.55);
+        }
+        /* F4 A/B 刻度（DOM 归 C3；约定类名 .ab-mark/.ab-seg，画在 4px 轨内避免被 overflow 裁掉） */
+        .tutor-progress-bar .ab-mark {
+            position: absolute;
+            top: 0; height: 100%;
+            width: 2px;
+            border-radius: 1px;
+            background: var(--gold);
+            box-shadow: 0 0 6px rgba(245,175,25,.8);
+        }
+        .tutor-progress-bar .ab-seg {
+            position: absolute;
+            top: 0; bottom: 0;
+            background: rgba(245,175,25,.3);
+            box-shadow: 0 0 8px rgba(245,175,25,.25);
+        }
+        /* 目标键：2px 描边 + 键顶光池呼吸（M11，覆盖 :758-761 的 3px 环） */
+        .key-white.target,
+        .key-black.target {
+            box-shadow: 0 0 0 2px rgba(245,175,25,.75), 0 0 20px rgba(245,175,25,.5);
+        }
+        /* 弹错红光保持在 target 之后（沿用原 :763-767 的「wrong > target」语义） */
+        .key-white.wrong,
+        .key-black.wrong {
+            box-shadow: 0 0 0 3px #f87171, 0 0 18px rgba(248,113,113,.85);
+        }
+        .key-white.target::after,
+        .key-black.target::after {
+            content: '';
+            position: absolute;
+            left: 2px; right: 2px; top: 0;
+            height: 34%;
+            border-radius: 5px 5px 0 0;
+            background: linear-gradient(180deg, rgba(245,175,25,.6), rgba(245,175,25,0));
+            animation: skinTargetBreath 1.2s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes skinTargetBreath { 50% { opacity: .55; } }
+        /* M10 按键光晕（自由演奏）：与目标光池共用 ::after；演奏态由 .target 规则接管 */
+        body.is-playing .key-white.pressed:not(.target)::after,
+        body.is-playing .key-black.pressed:not(.target)::after { content: none; animation: none; }
+        body:not(.is-playing) .key-white.pressed:not(.target)::after,
+        body:not(.is-playing) .key-black.pressed:not(.target)::after {
+            content: '';
+            position: absolute;
+            left: 6%; right: 6%; top: 12%;
+            height: 44%;
+            border-radius: 6px;
+            background: radial-gradient(60% 55% at 50% 55%, rgba(245,175,25,.55), rgba(245,175,25,0) 75%);
+            animation: skinKeyGlow .55s ease-out;
+            pointer-events: none;
+        }
+        @keyframes skinKeyGlow { from { opacity: 0; } }
+        /* F1 预备拍（DOM 归 C1）：金底大数字压在舞台中央，暗晕垫底，方块可从其后穿过；
+           纵向堆叠（数字在上、COUNT-IN 标签在下，与 mockup-desktop-countin 一致） */
+        .count-in {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            z-index: 4;
+            pointer-events: none;
+        }
+        .count-in::before {
+            content: '';
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 340px; height: 340px;
+            transform: translate(-50%,-50%);
+            background: radial-gradient(50% 50% at 50% 50%, rgba(10,10,15,.72), rgba(10,10,15,0) 70%);
+        }
+        .count-in b {
+            position: relative;
+            width: 104px; height: 104px;
+            display: grid;
+            place-items: center;
+            font-size: 64px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink-on-gold);
+            background: var(--gold-fill);
+            border-radius: 20px;
+            box-shadow: 0 0 46px rgba(245,175,25,.4), 0 14px 44px rgba(0,0,0,.55);
+        }
+        .count-in b.pop { animation: skinCountPop .5s cubic-bezier(.34,1.56,.64,1); }
+        @keyframes skinCountPop {
+            0%   { transform: scale(1.28); opacity: 0; }
+            30%  { opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .count-in.done { opacity: 0; transition: opacity .16s ease; }
+
+        /* ============ §2.7 曲库（金脊 + 等化条 + 药丸下拉） ============ */
+        .current-song-bar {
+            border-color: rgba(245,175,25,.25);
+            background: rgba(245,175,25,.05);
+        }
+        .songs-head .songs-title { font-size: 24px; font-weight: 800; letter-spacing: .01em; }
+        .songs-sub { font-size: 13px; color: var(--ink-2); }
+        .song-toolbar input[type="search"]:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(245,175,25,.18);
+        }
+        /* 两个筛选下拉：药丸 + 自绘箭头（appearance:none；原生弹层深色由 E021 的 option 规则保证） */
+        .song-toolbar select {
+            -webkit-appearance: none;
+                    appearance: none;
+            padding-right: 26px;
+            background: rgba(255,255,255,.06)
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23f5af19' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+                no-repeat right 10px center;
+        }
+        .song-row { position: relative; }
+        .song-row::before {   /* 左侧 2px 金脊（hover 亮起） */
+            content: '';
+            position: absolute;
+            left: 0; top: 10px; bottom: 10px;
+            width: 2px;
+            border-radius: 2px;
+            background: rgba(245,175,25,0);
+            transition: background .15s;
+            pointer-events: none;
+        }
+        .song-row:hover::before { background: rgba(245,175,25,.8); }
+        .song-row.playing {
+            border-color: rgba(245,175,25,.65);
+            background: rgba(245,175,25,.12);
+            box-shadow: 0 0 0 2px rgba(245,175,25,.16);
+        }
+        .song-row.playing .sr-title::before {   /* 曲名前 3 根等化条 */
+            content: '';
+            display: inline-block;
+            width: 12px; height: 12px;
+            margin-right: 6px;
+            background: linear-gradient(90deg,
+                var(--gold) 0 2px, transparent 2px 4px,
+                var(--gold) 4px 6px, transparent 6px 8px,
+                var(--gold) 8px 10px, transparent 10px 12px);
+            animation: skinEq .9s ease-in-out infinite;
+        }
+        @keyframes skinEq { 50% { transform: scaleY(.55); } }
+        /* 覆盖 :1354-1364：练习钮 = 金填充 + 深墨字（含 hover 反压制 :1365 的半透明金底） */
+        .song-practice {
+            background: var(--gold-fill);
+            border-color: transparent;
+            color: var(--ink-on-gold);
+            font-weight: 700;
+        }
+        .song-practice:hover {
+            background: linear-gradient(135deg, var(--gold-hi), var(--gold));
+            color: var(--ink-on-gold);
+        }
+        /* §2.12：五处「白字金红底」按钮统一 --gold-fill + --ink-on-gold（深墨 8.7:1） */
+        .btn.active {           /* 覆盖 :172-176（自由模式的激活钮，如延音开） */
+            background: var(--gold-fill);
+            border-color: transparent;
+            color: var(--ink-on-gold);
+        }
+        .chord-btn.flash {      /* 覆盖 :441-444 */
+            background: var(--gold-fill);
+            border-color: transparent;
+            color: var(--ink-on-gold);
+        }
+        .btn-play {             /* 覆盖 :487-496 */
+            background: var(--gold-fill);
+            color: var(--ink-on-gold);
+        }
+        .btn-next {             /* 覆盖 :747-752 */
+            background: var(--gold-fill);
+            color: var(--ink-on-gold);
+        }
+        .btn-primary {          /* 覆盖 :1842-1846 */
+            background: var(--gold-fill);
+            color: var(--ink-on-gold);
+        }
+        /* §2.9 rotate-hint：玻璃层与旋转动效沿用；文案区加暗色垫底提高可读 */
+        .rotate-hint-title,
+        .rotate-hint-sub {
+            background: rgba(10,10,15,.55);
+            padding: 6px 14px;
+            border-radius: 10px;
+        }
+
+        /* ============ §2.8 设置与弹层（M15 入场；F5 结果卡天鹅绒） ============ */
+        .modal {
+            background: linear-gradient(180deg, rgba(23,26,46,.92), rgba(13,14,26,.95));
+            border-color: var(--line-1);
+            transition: opacity .26s ease, transform .26s cubic-bezier(.22,1,.36,1);
+        }
+        @starting-style { .modal { opacity: 0; transform: translateY(10px); } }
+        .mode-panel { transition: opacity .26s ease, transform .26s cubic-bezier(.22,1,.36,1); }
+        @starting-style { .mode-panel { opacity: 0; transform: translateY(6px); } }
+        .modal h2 { font-size: 20px; font-weight: 800; }
+        .modal .modal-sub { font-size: 13px; color: var(--ink-2); }
+        .modal-section h3 {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .18em;
+            color: var(--gold);
+            text-transform: uppercase;
+        }
+        .setting-row { font-size: 14px; }
+        .setting-row .desc { font-size: 12px; color: var(--ink-3); }
+        /* toggle 44×24、滑块深墨、开态金 */
+        .toggle { width: 44px; height: 24px; }
+        .toggle::after { background: var(--ink-on-gold); }
+        .toggle.on::after { transform: translateX(20px); }
+        /* 滑杆统一金轨 + thumb 光晕（沿用原轨道结构） */
+        .modal input[type="range"]::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(245,175,25,.18); }
+        .modal input[type="range"]::-moz-range-thumb { box-shadow: 0 0 0 3px rgba(245,175,25,.18); }
+        /* F5 成果卡（DOM 归 C3，.result-card 类到位后生效；天鹅绒纹理打开弹层/结算时才请求） */
+        #tutorDone.result-card {
+            color: var(--ink-1);
+            text-align: left;
+            background:
+                linear-gradient(180deg, rgba(23,26,46,.9), rgba(13,14,26,.94)),
+                url('assets/velvet-gold.webp') center / cover no-repeat;
+            border: 1px solid rgba(245,175,25,.2);
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 24px 70px rgba(0,0,0,.55);
+            transition: opacity .38s cubic-bezier(.34,1.56,.64,1), transform .38s cubic-bezier(.34,1.56,.64,1);
+        }
+        @starting-style { #tutorDone.result-card { opacity: 0; transform: translateY(16px) scale(.97); } }
+        /* F5 成果卡内部布局（DOM 归 C3；mockup-desktop-result 同构：左环 + 右四格 + 分布带 + 最佳 chip） */
+        #tutorDone.result-card { width: min(560px, 100%); }
+        #tutorDone.result-card .rc-title { font-size: 22px; font-weight: 800; margin-top: 6px; }
+        #tutorDone.result-card .rc-meta { font-weight: 600; font-size: 12px; color: var(--ink-2); }
+        #tutorDone.result-card .score-row { display: flex; align-items: center; gap: 22px; margin: 18px 0 6px; }
+        #tutorDone.result-card .ring { position: relative; width: 128px; height: 128px; flex: none; }
+        #tutorDone.result-card .ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+        #tutorDone.result-card .ring .num { position: absolute; inset: 0; display: grid; place-items: center; }
+        #tutorDone.result-card .ring .num b { font-size: 44px; font-weight: 800; color: var(--gold); line-height: 1; }
+        #tutorDone.result-card .ring .num span { position: absolute; bottom: 22px; font-size: 10px; color: var(--ink-3); letter-spacing: .14em; }
+        #tutorDone.result-card .stats { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 14px; }
+        #tutorDone.result-card .stat {
+            display: flex; align-items: baseline; justify-content: space-between;
+            padding: 8px 12px; border-radius: 10px;
+            background: rgba(255,255,255,.045); border: 1px solid var(--line-1);
+        }
+        #tutorDone.result-card .stat span { font-size: 11px; color: var(--ink-2); }
+        #tutorDone.result-card .stat b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        #tutorDone.result-card .stat.p b { color: var(--perfect); }
+        #tutorDone.result-card .stat.g b { color: var(--good); }
+        #tutorDone.result-card .stat.m b { color: var(--bad); }
+        #tutorDone.result-card .stat.c b { color: var(--gold); }
+        #tutorDone.result-card .timing {
+            margin: 14px 0 4px; padding: 12px 14px; border-radius: 12px;
+            background: rgba(255,255,255,.035); border: 1px solid var(--line-1);
+        }
+        #tutorDone.result-card .timing .row1 { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--ink-2); margin-bottom: 8px; }
+        #tutorDone.result-card .timing .bar {
+            position: relative; height: 26px; border-radius: 7px; overflow: hidden;
+            background: linear-gradient(90deg, rgba(124,196,255,.14), rgba(255,255,255,.03) 46% 54%, rgba(255,211,77,.14));
+        }
+        #tutorDone.result-card .timing .bar::before {
+            content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
+            background: rgba(255,255,255,.35);
+        }
+        #tutorDone.result-card .timing .tick {
+            position: absolute; top: 4px; bottom: 4px; width: 3px; border-radius: 2px;
+            background: var(--gold);
+        }
+        #tutorDone.result-card .timing .tick.early { background: var(--good); }   /* 蓝=偏早、金=偏晚（F5） */
+        #tutorDone.result-card .rc-empty {
+            position: absolute; inset: 0; display: grid; place-items: center;
+            font-size: 11px; color: var(--ink-3);
+        }
+        #tutorDone.result-card .best {
+            display: inline-flex; align-items: center; gap: 8px;
+            margin-top: 12px; padding: 7px 13px; border-radius: 999px;
+            border: 1px dashed rgba(245,175,25,.45); background: rgba(245,175,25,.08);
+            color: var(--gold); font-size: 12px; font-weight: 700;
+        }
+
+        /* ============ F3 录音圆钮（DOM 归 C2） ============
+           40×40 定格不变；圆点 + 文字改单行水平排（.btn 的 8/18 内距会把
+           「录音」挤成竖排两字——独立验收 S4），录音中显示的计时同样单行 */
+        .rec-fab {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 0;
+            font-size: 11px;
+            line-height: 1;
+            white-space: nowrap;
+            border: 1px solid rgba(248,113,113,.4);
+            background: rgba(248,113,113,.09);
+            color: #fca5a5;
+            cursor: pointer;
+        }
+        .rec-fab i {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--bad);
+            box-shadow: 0 0 6px rgba(248,113,113,.8);
+        }
+        .rec-fab.recording i { animation: skinRecPulse 1.1s ease-in-out infinite; }
+        @keyframes skinRecPulse { 50% { opacity: .35; transform: scale(.8); } }
+
+        /* ============ §2.11 可视化器（JS 性能归 C1；这里只换皮） ============ */
+        .visualizer {
+            border-radius: 10px;
+            background: rgba(0,0,0,.25);
+            border-color: var(--line-1);
+            opacity: .9;
+        }
+
+        /* ============ §2.9 手机竖屏 ============ */
+        @media (max-width: 768px) and (orientation: portrait) {
+            /* 顶栏一行放齐（三按钮图标化 DOM 归 C1；44px 命中=硬规则⑤） */
+            .topbar { flex-wrap: nowrap; padding: 8px 10px; gap: 6px; }
+            .topbar-actions { flex-wrap: nowrap; gap: 6px; }
+            .topbar .icon-btn { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+            .topbar .icon-btn svg { width: 17px; height: 17px; }
+            .difficulty-switch button { min-height: 44px; padding: 5px 11px; }
+            /* 模式签 4 等分网格（align-self:stretch：.app-main 是弹性居中的 flex column，
+               不显式拉伸会收缩到ToFit，4 等分塌成 4 个 50px 正圆——独立验收 S1） */
+            .mode-tabs {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0;
+                margin: 12px 12px 0;
+                padding: 3px;
+                border-radius: 12px;
+                align-self: stretch;
+            }
+            /* 全宽后激活签是宽胶囊；半径钉回 mockup 的 10px（999px 会塌成正圆/半球） */
+            .mode-tab::before { border-radius: 10px; }
+            /* 站点 .mode-tab 本就非 flex（mockup 是 inline-flex），必须显式给 flex 才能让
+               flex-direction:column 生效 → 图标在上、文字在下（§2.9「每格图标+双行」） */
+            .mode-tab {
+                display: inline-flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                padding: 7px 2px;
+                border-radius: 10px;
+                font-size: 11px;
+                min-height: 46px;
+            }
+            /* 键床滚动按钮 40px 基线（:2536）提到 44×44 硬口径 */
+            .piano-scroll-row .btn { min-height: 44px; min-width: 96px; }
+            /* 横屏提示条压成单行玻璃条（#freeRotateBar 结构不动） */
+            .free-rotate-bar {
+                margin: 10px 12px 0;
+                padding: 8px 10px;
+                border-radius: 12px;
+                border-color: rgba(245,175,25,.35);
+                background: rgba(245,175,25,.09);
+                color: #f5d08a;
+            }
+            .free-rotate-bar .btn {
+                min-height: 40px;
+                padding: 7px 13px;
+                font-size: 12px;
+                border-radius: 9px;
+                border: 1px solid rgba(245,175,25,.4);
+                background: rgba(10,10,15,.4);
+                color: #f5d08a;
+            }
+            /* 键床容器留白压缩（A1 白名单例外③）+ 右缘渐隐（自由/和弦/伴奏非演奏态） */
+            body:not(.is-playing) .piano-container { padding: 12px 0 14px; border-radius: 12px; }
+            body[data-mode="free"]:not(.is-playing) .piano-container,
+            body[data-mode="chord"]:not(.is-playing) .piano-container,
+            body[data-mode="backing"]:not(.is-playing) .piano-container {
+                -webkit-mask-image: linear-gradient(to right,#000 90%,transparent);
+                        mask-image: linear-gradient(to right,#000 90%,transparent);
+            }
+            /* 键宽/键高的既有规则（38px 白键、黑键×0.62、演奏态 21 键铺满）一律不动 */
+            /* 精选卡收紧：曲名 13px 仍两行内、副标隐藏 */
+            .practice-pick .pp-title { font-size: 13px; }
+            .practice-pick .pp-sub { display: none; }
+            .songs-head .songs-title { font-size: 18px; }
+            /* 竖屏演奏态：15px 键放不下光晕，目标光池改整键顶 60% 高的金染 */
+            body.is-playing .key-white.target::after,
+            body.is-playing .key-black.target::after {
+                left: 0; right: 0;
+                height: 60%;
+                border-radius: 0;
+            }
+        }
+        @media (max-width: 359px) {
+            .brand b { display: none; }   /* 320 宽不溢出（brand 保留图标） */
+        }
+
+        /* ============ §2.10 手机横屏演奏台（键床与下落区几何零改动） ============ */
+        @media (orientation: landscape) and (max-height: 520px) {
+            /* 顶栏演奏中透明玻璃 */
+            body.is-playing .topbar { background: rgba(10,10,15,.6); backdrop-filter: blur(10px); }
+            .brand .mark { width: 22px; height: 22px; border-radius: 6px; }
+            /* 进度条贴 topbar 下沿通栏（e2e 只断言 HUD/键床几何，进度条位置无断言） */
+            body.is-playing .tutor-progress-bar {
+                top: calc(52px + env(safe-area-inset-top));
+                left: 0; right: 0;
+                width: 100%;
+                height: 4px;
+                margin: 0;
+            }
+            /* HUD 玻璃芯片，位置沿用 :2449-2461 的 fixed 值 */
+            body.is-playing .play-hud { gap: 6px; }
+            body.is-playing .play-hud > span {
+                display: inline-flex;
+                align-items: baseline;
+                gap: 5px;
+                padding: 3px 9px;
+                border-radius: 9px;
+                background: rgba(10,10,15,.6);
+                border: 1px solid var(--line-1);
+                backdrop-filter: blur(8px);
+                font-size: 10px;
+                color: var(--ink-2);
+            }
+            body.is-playing .play-hud b { font-size: 14px; font-variant-numeric: tabular-nums; }
+            /* 退出钮命中区放大（A1 白名单例外④：唯一布局改动，横屏验收 ≥40×40） */
+            body.is-playing #tutorExit { min-height: 40px; padding: 6px 12px; font-size: 11px; }
+            /* 录音圆钮（DOM 归 C2，40×40 与退出并排） */
+            body.is-playing .rec-fab {
+                position: fixed;
+                right: calc(58px + env(safe-area-inset-right) + 52px);
+                top: calc(58px + env(safe-area-inset-top));
+                z-index: 26;
+            }
+            /* 横屏一律不画毡条：容器 padding 6/8/4 容不下 11px fallboard（free/chord/backing/tutor 全部模式） */
+            .piano::before,
+            .piano::after { display: none; }
+            /* 防泄漏：横屏键名标签沿用原 9px（skin 底版的 11px 不进横屏） */
+            .key-white .note-name { font-size: 9px; }
+        }
+
+        /* ============ §3.1 reduced-motion 硬规则（B1 修订） ============
+           全局块（:2499-2508）只压 duration/iteration 不重置 delay；
+           这里补 delay 清零 + 对入场组直接关动画，双保险保证「瞬时全部出现」。 */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-delay: 0s !important;
+                transition-delay: 0s !important;
+            }
+            .app-intro, .app-intro::before, .app-intro h1, .app-intro h1 em,
+            .app-intro .sub, .app-intro-copy span, .eyebrow, #installBtn,
+            .key-white, .key-black, .motif i, .mode-tab::before,
+            .mode-panel, .modal, .fall-lanes, .count-in b,
+            #tutorDone.result-card, .rec-fab i,
+            .song-row.playing .sr-title::before {
+                animation: none !important;
+                transition: none !important;
+            }
+            /* 呼吸/律动类 infinite 动画（M11/M16）在全局块 iteration→1 下自然静止 */
+        }
+    </style>
 </head>
 <body>
     <div class="stale-banner" id="staleBanner" hidden role="alert">
@@ -2615,17 +3593,18 @@
                 <button data-level="novice" class="active" aria-pressed="true">新手</button>
                 <button data-level="expert" aria-pressed="false">高手</button>
             </div>
-            <button class="icon-btn" id="importBtn" type="button">导入</button>
-            <button class="icon-btn" id="settingsBtn" type="button">设置</button>
-            <button class="icon-btn" id="shareBtn" type="button">分享</button>
+            <button class="icon-btn" id="importBtn" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span class="sr-only">导入</span></button>
+            <button class="icon-btn" id="settingsBtn" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span class="sr-only">设置</span></button>
+            <button class="icon-btn" id="shareBtn" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.7" x2="15.4" y2="6.3"/><line x1="8.6" y1="13.3" x2="15.4" y2="17.7"/></svg><span class="sr-only">分享</span></button>
         </div>
     </nav>
 
     <div class="app-main">
         <div class="app-intro">
             <div class="app-intro-copy">
-                <h1>点一下琴键，直接开始</h1>
-                <span>91 首公有领域曲目 · 本地音频不上传 · 可安装到桌面</span>
+                <div class="eyebrow">LUOYIN · PIANOFALL</div>
+                <h1>点一下琴键，<em>直接开始</em></h1>
+                <span><b>91</b> 首公有领域曲目 · 本地音频不上传 · 可安装到桌面</span>
             </div>
             <button class="icon-btn install-btn" id="installBtn" type="button" hidden>安装 App</button>
         </div>
@@ -2637,10 +3616,10 @@
         </div>
 
         <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="演奏模式">
-            <button class="mode-tab active" data-mode="free" role="tab" aria-selected="true">自由演奏</button>
-            <button class="mode-tab" data-mode="chord" role="tab" aria-selected="false">✨ 智能和弦</button>
-            <button class="mode-tab" data-mode="backing" role="tab" aria-selected="false">🎵 自动伴奏</button>
-            <button class="mode-tab" data-mode="tutor" role="tab" aria-selected="false">🎮 演奏模式</button>
+            <button class="mode-tab active" data-mode="free" role="tab" aria-selected="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="11"/><line x1="15" y1="4" x2="15" y2="11"/></svg>自由演奏</button>
+            <button class="mode-tab" data-mode="chord" role="tab" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l8-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="14.5" cy="16" r="2.5"/></svg>智能和弦</button>
+            <button class="mode-tab" data-mode="backing" role="tab" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3h5L18 20H6L9.5 3z"/><line x1="12" y1="18" x2="15.5" y2="7"/></svg>自动伴奏</button>
+            <button class="mode-tab" data-mode="tutor" role="tab" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="7" height="5" rx="1"/><path d="M12.5 11v6"/><path d="m9.5 14.5 3 3 3-3"/></svg>演奏模式</button>
         </div>
 
         <div class="free-rotate-bar" id="freeRotateBar" hidden>
@@ -2672,6 +3651,14 @@
             <button class="btn" id="octaveDown" onclick="changeOctave(-1)">◀ 八度</button>
             <span id="octaveDisplay" style="font-size:13px;min-width:60px;text-align:center;">C3 – B5</span>
             <button class="btn" id="octaveUp" onclick="changeOctave(1)">八度 ▶</button>
+            <!-- v4.23 F2 节拍器：开关 + 4 点拍号灯 + BPM 步进器（40–208，步长 4） -->
+            <button class="btn" id="metroToggle" type="button">节拍器: 关</button>
+            <span class="metro-lamps" id="metroLamps" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <button class="btn" id="metroBpmDown" type="button" aria-label="节拍器速度减 4">−</button>
+            <span id="metroBpmValue" style="font-size:13px;min-width:34px;text-align:center;font-weight:700;">96</span>
+            <button class="btn" id="metroBpmUp" type="button" aria-label="节拍器速度加 4">＋</button>
+            <!-- v4.23 F3 录音棚：自由演奏录音钮（红点脉动 + mm:ss 由录音状态机写入） -->
+            <button class="btn rec-fab" id="recBtnFree" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>录音</span></button>
         </div>
 
         <div class="mode-panel chord-row-panel" data-mode="chord backing" hidden>
@@ -2736,6 +3723,8 @@
                 <label for="tutorVolume">主音量</label>
                 <input type="range" id="tutorVolume" min="0" max="100" value="70">
                 <span id="tutorVolumeValue">70</span>
+                <!-- v4.23 F4：A–B 循环（一按设 A、二按设 B 循环、三按结束；HUD 内同款） -->
+                <button class="btn" id="loopMark" type="button">A–B 循环</button>
                 <span class="play-rate-tip" id="levelHint">新手模式：默认慢速 + 幽灵手</span>
             </div>
             <div class="practice-picks" id="practicePicks"></div>
@@ -2765,6 +3754,11 @@
                     <span class="tutor-combo" id="tutorCombo" hidden></span>
                     <span>准确率 <b id="playAcc">100%</b></span>
                     <button class="btn" id="ghostToggle" style="padding:4px 12px;font-size:12px;">幽灵手: 开</button>
+                    <!-- v4.23 F3：演奏模式录音圆钮（桌面在 HUD；横屏由 .rec-fab 规则定位到退出钮旁；
+                         竖屏 ≤340px 隐藏的规则由样式区随 #ghostToggle 一起扩展） -->
+                    <button class="btn rec-fab" id="recBtnTutor" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>录音</span></button>
+                    <!-- v4.23 F4：A–B 循环（与速度行共用同一状态机与 id，spec 规定两处同 id） -->
+                    <button class="btn" id="loopMark" type="button">A–B 循环</button>
                 </div>
                 <div class="tutor-feedback" id="tutorFeedback"></div>
                 <div class="tutor-progress-bar"><div id="tutorProgressFill"></div></div>
@@ -2773,6 +3767,9 @@
                 <div class="tutor-done-row" id="tutorDoneRow" hidden>
                     <button class="btn btn-next" id="tutorNext">▶ 下一首</button>
                     <button class="btn" id="tutorRetry">↻ 再来一遍</button>
+                    <!-- v4.23 F5：从错处再练（无 Miss 隐藏）/ 导出录音（本次没开录音隐藏） -->
+                    <button class="btn" id="tutorRetryMiss" type="button" hidden>↻ 从错处再练</button>
+                    <button class="btn" id="tutorExportRec" type="button" hidden>⤓ 导出录音</button>
                     <button class="btn" id="tutorShare">分享成绩</button>
                 </div>
                 <button class="btn" id="tutorExit">退出练习</button>
@@ -2857,7 +3854,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.22
+            · 落音 PianoFall v4.23
         </footer>
     </div>
 
@@ -2879,7 +3876,24 @@
         <div class="dock-progress" id="audioDockProgress" role="progressbar" aria-label="伴奏进度"><div id="audioDockProgressFill"></div></div>
     </div>
 
-    <div class="modal-backdrop" id="settingsModal" hidden>
+    <!-- v4.23 F3 录音条：复用 .audio-dock 视觉；录音只在内存 Blob，刷新后不保留 -->
+    <div class="audio-dock rec-dock" id="recDock" hidden>
+        <div class="dock-top">
+            <span class="dock-name" id="recDockName">落音录音</span>
+            <span class="dock-time" id="recDockTime">0:00 / 0:00</span>
+            <div class="dock-controls">
+                <button class="icon-btn" id="recDockPlay" type="button" aria-label="播放或暂停录音">▶</button>
+                <a class="icon-btn" id="recDockDownload" role="button" hidden>下载</a>
+                <button class="icon-btn" id="recDockMidi" type="button">导出 MIDI</button>
+                <button class="icon-btn" id="recDockDiscard" type="button">丢弃</button>
+            </div>
+        </div>
+        <div class="dock-progress" id="recDockProgress" role="progressbar" aria-label="录音试听进度"><div id="recDockProgressFill"></div></div>
+        <p class="rec-dock-note">录音只保存在本机内存里，刷新后不保留，也不会上传。</p>
+        <audio id="recAudio" preload="metadata" hidden></audio>
+    </div>
+
+    <div class="modal-backdrop install-backdrop" id="settingsModal" hidden>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
             <button class="modal-close" type="button" data-close="settingsModal" aria-label="关闭设置">✕</button>
             <h2 id="settingsTitle">设置</h2>
@@ -2960,6 +3974,28 @@
                 </div>
             </div>
 
+            <!-- v4.23 演奏分区：预备拍开关（F1） -->
+            <div class="modal-section">
+                <h3>演奏</h3>
+                <div class="setting-row">
+                    <div>预备拍
+                        <span class="desc">演奏开始前先按曲速数 4·3·2·1（慢曲为 2·1），第一拍前有 click 提示音。</span>
+                    </div>
+                    <button class="toggle on" id="countInToggle" type="button" role="switch" aria-checked="true" aria-label="预备拍"></button>
+                </div>
+            </div>
+
+            <!-- v4.23 我的录音分区（F3）：能力状态 + 使用说明，无持久化 -->
+            <div class="modal-section">
+                <h3>我的录音</h3>
+                <div class="setting-row">
+                    <div>录音棚
+                        <span class="desc">自由演奏或演奏模式点「● 录音」开始，停止后在底部录音条试听、下载或导出 MIDI。录音只在本机内存里，刷新后不保留，也不会上传。</span>
+                    </div>
+                    <b id="recSupportHint" style="font-size:12px;color:var(--accent-1);white-space:nowrap;">支持</b>
+                </div>
+            </div>
+
             <div class="modal-section">
                 <h3>难度</h3>
                 <div class="setting-row">
@@ -2979,7 +4015,7 @@
         </div>
     </div>
 
-    <div class="modal-backdrop" id="importModal" hidden>
+    <div class="modal-backdrop install-backdrop" id="importModal" hidden>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
             <button class="modal-close" type="button" data-close="importModal" aria-label="关闭导入">✕</button>
             <h2 id="importTitle">导入</h2>
@@ -3028,7 +4064,7 @@
         </div>
     </div>
 
-    <div class="modal-backdrop" id="shareModal" hidden>
+    <div class="modal-backdrop install-backdrop" id="shareModal" hidden>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
             <button class="modal-close" type="button" data-close="shareModal" aria-label="关闭分享">✕</button>
             <h2 id="shareTitle">分享</h2>
@@ -3121,6 +4157,8 @@
     <audio id="importedAudio" loop hidden></audio>
 
     <script src="js/config.js"></script>
+    <!-- v4.23 练习工具纯函数层（预备拍 countInPlan / SMF 编码 smfEncode）：必须在主脚本之前、config.js 之后 -->
+    <script src="js/practice-tools.js"></script>
     <script src="js/songs.js"></script>
     <script src="js/songs-extra.js"></script>
     <script src="js/songs-more.js"></script>
@@ -3132,7 +4170,7 @@
     <script src="js/import.js"></script>
     <script>
         // ========== 音频引擎 ==========
-        const APP_VERSION = '4.22.0'; // 与 config.js 的 Luoyin.VERSION 同步；不一致时提示清旧缓存
+        const APP_VERSION = '4.23.0'; // 与 config.js 的 Luoyin.VERSION 同步；不一致时提示清旧缓存
         let audioCtx = null;
         let masterGain = null;
         let reverbNode = null;
@@ -3153,6 +4191,9 @@
         let difficultyLevel = appSettings.difficulty;
         let keyHintsOn = appSettings.keyHints;
         let hammerNoiseBuffer = null;
+        let clickGain = null;      // v4.23：预备拍 click / 节拍器共用出口（initAudio 建一次）
+        let recDest = null;        // v4.23 F3：MediaStream 抽头（initAudio 建一次，analyser 的第二个输出）
+        let recMime = '';          // v4.23 F3：选中的 mimeType（isTypeSupported 四级回退，init 时探测）
 
         function initAudio() {
             if (audioCtx) return;
@@ -3213,6 +4254,13 @@
             wetGain.connect(analyser);
             analyser.connect(audioCtx.destination);
 
+            // v4.23 F3 录音棚：一次性抽头。analyser 是全站总混音出口，
+            // 这里只加一个输出连接，不改变原链路声音；recorder 的输入全走这条
+            if (window.MediaRecorder) {
+                recDest = audioCtx.createMediaStreamDestination();
+                analyser.connect(recDest);
+            }
+
             harmonyGain.connect(harmonyFilter);
             harmonyFilter.connect(analyser);
 
@@ -3221,11 +4269,407 @@
 
             backingGain.connect(analyser);
 
+            // v4.23 练习工具（预备拍 click / 节拍器）共用出口：
+            // 只接 masterGain（对齐 v4.16 参考音"只接 masterGain"先例，不直连 destination）
+            clickGain = audioCtx.createGain();
+            clickGain.gain.value = 1;
+            clickGain.connect(masterGain);
+
             reverbNode = wetGain;
             const visEl = document.getElementById('visualizer');
             if (visEl) visEl.hidden = false;
             drawVisualizer();
         }
+
+        // ================================================================
+        // ========== v4.23 练习工具：click 发生器（F1 预备拍 / F2 节拍器）==
+        // ================================================================
+        // 契约：正弦 880/1320Hz + 60ms 指数衰减，电平 0.16/0.3（重音更响更高）；
+        // 只经 clickGain → masterGain；when 是精确的音频时钟时刻（Web Audio 支持未来时刻），
+        // 预备拍一次性全部预排，不放 setTimeout 逐拍叫醒。
+        function playClick(when, accent) {
+            if (!audioCtx || !clickGain) return;
+            const t = Math.max(Number(when) || 0, audioCtx.currentTime);
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = accent ? 1320 : 880;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(accent ? 0.3 : 0.16, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+            osc.connect(g);
+            g.connect(clickGain);
+            osc.start(t);
+            osc.stop(t + 0.08);
+            osc.onended = function () {
+                try { g.disconnect(); } catch (e) {}
+            };
+        }
+
+        // ========== F2 节拍器（自由演奏模式）=============================
+        // MDN《Advanced techniques》已核实的 lookahead 模式：25ms 定时器把未来 0.1s
+        // 窗口内的 click 全部精确预排，rAF 只负责消费队列点灯；只在开启时运行。
+        // BPM 改变只改步长（60/bpm），不重启（MDN 原文同款处理）；
+        // stopAll()（切模式/停止一切）必停（v2.0 契约：新增播放功能必须能被 stopAll 关掉）。
+        const METRO_BPM_MIN = 40, METRO_BPM_MAX = 208, METRO_BPM_STEP = 4;
+        let metro = { on: false, bpm: appSettings.metroBpm, beat: 0, next: 0, timer: null, raf: null, queue: [] };
+
+        function clampMetroBpm(v) {
+            v = Math.round(Number(v));
+            if (!isFinite(v)) return 96;
+            return Math.max(METRO_BPM_MIN, Math.min(METRO_BPM_MAX, v));
+        }
+        metro.bpm = clampMetroBpm(metro.bpm);
+
+        function metroTick() {
+            if (!metro.on || !audioCtx) return;
+            while (metro.next < audioCtx.currentTime + 0.1) {
+                playClick(metro.next, metro.beat % 4 === 0);
+                metro.queue.push({ beat: metro.beat % 4, time: metro.next });
+                metro.beat++;
+                metro.next += 60 / metro.bpm;
+            }
+            metro.timer = setTimeout(metroTick, 25);
+        }
+
+        function metroDraw() {
+            if (!metro.on) return;
+            metro.raf = requestAnimationFrame(metroDraw);
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const lamps = document.querySelectorAll('#metroLamps i');
+            while (metro.queue.length && metro.queue[0].time <= now) {
+                const q = metro.queue.shift();
+                lamps.forEach((el, i) => el.classList.toggle('on', i === q.beat));
+            }
+        }
+
+        function startMetronome() {
+            if (metro.on) return;
+            initAudio();
+            if (!audioCtx) {
+                showToast('音频引擎未就绪，节拍器暂不可用');
+                return;
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            metro.on = true;
+            metro.beat = 0;
+            metro.next = audioCtx.currentTime + 0.06;
+            metro.queue = [];
+            metroTick();
+            metroDraw();
+            syncMetroUI();
+        }
+
+        function stopMetronome() {
+            if (!metro.on) return;
+            metro.on = false;
+            if (metro.timer) { clearTimeout(metro.timer); metro.timer = null; }
+            if (metro.raf) { cancelAnimationFrame(metro.raf); metro.raf = null; }
+            metro.queue = [];
+            document.querySelectorAll('#metroLamps i').forEach(el => el.classList.remove('on'));
+            syncMetroUI();
+        }
+
+        function toggleMetronome() {
+            if (metro.on) stopMetronome();
+            else startMetronome();
+        }
+
+        function setMetroBpm(bpm) {
+            metro.bpm = clampMetroBpm(bpm);
+            appSettings.metroBpm = metro.bpm;
+            Luoyin.saveSettings({ metroBpm: metro.bpm });
+            syncMetroUI();   // BPM 改变只改步长（60/bpm），不重启调度（MDN 同款）
+        }
+
+        function syncMetroUI() {
+            const btn = document.getElementById('metroToggle');
+            if (btn) {
+                btn.textContent = '节拍器: ' + (metro.on ? '开' : '关');
+                btn.classList.toggle('active', metro.on);
+            }
+            const val = document.getElementById('metroBpmValue');
+            if (val) val.textContent = String(metro.bpm);
+        }
+
+        // ================================================================
+        // ========== v4.23 F3 录音棚：MediaRecorder + MIDI 记录 ===========
+        // ================================================================
+        // 契约（spec §4 F3）：
+        // 1. 抽头在 initAudio（recDest = analyser 的第二个输出），只加一个输出
+        //    连接，不占总线电平、不改变原链路声音；
+        // 2. 不接入 stopAll——录音不发声，切模式/开曲不中断录制（"先开录音
+        //    再点演奏"正是用法）；生命周期 = 用户停止 / 5 分钟自动停（toast）/
+        //    pagehide；页面刷新即失（内存 Blob，无持久化）；
+        // 3. MIDI 只记用户真实按键：钩子只挂指针（count===1）与键盘 keydown/
+        //    keyup 两条用户入口，自动弹奏/和弦垫/幽灵手/伴奏/试听都不经过
+        //    （录不到是设计如此）；上限 2000 事件；
+        // 4. MediaRecorder 缺失或容器全不支持 → 隐藏录音钮，其他功能不受影响。
+        const REC_MAX_EVENTS = 2000;
+        const REC_AUTO_STOP_MS = 5 * 60 * 1000;
+        let recorder = null;
+        let recChunks = [];
+        let recBlob = null;
+        let recBlobUrl = '';
+        let recNotes = [];              // {midi, on, off}，秒（audioCtx 时钟）
+        let recStartClock = 0;          // audioCtx.currentTime 起点（算 mm:ss 计时）
+        let recAutoTimer = null;
+        let recClockTimer = null;
+        const recHeldMidi = new Map();  // noteId → 对应 recNotes 里未关的那条
+
+        // isTypeSupported 四级回退：webm(opus) → webm → mp4 → ogg；全空返回 ''（降级隐藏钮）
+        function pickRecMime() {
+            if (!window.MediaRecorder) return '';
+            const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+            for (let i = 0; i < candidates.length; i++) {
+                try { if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i]; } catch (e) {}
+            }
+            return '';
+        }
+
+        function recHideButtons() {
+            ['recBtnFree', 'recBtnTutor'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.hidden = true;
+            });
+        }
+
+        function fmtClock(sec) {
+            sec = Math.max(0, Math.floor(sec));
+            return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+        }
+
+        function syncRecUI() {
+            const recording = !!(recorder && recorder.state === 'recording');
+            const label = recording ? fmtClock(audioCtx ? audioCtx.currentTime - recStartClock : 0) : '录音';
+            ['recBtnFree', 'recBtnTutor'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.toggle('recording', recording);
+                el.setAttribute('aria-pressed', recording ? 'true' : 'false');
+                const span = el.querySelector('span');
+                if (span) span.textContent = label;
+            });
+        }
+
+        function startRecording() {
+            initAudio();
+            if (!audioCtx) { showToast('音频引擎未就绪，暂不能录音'); return; }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (!(window.MediaRecorder && recMime && recDest)) { showToast('当前浏览器不支持录音'); return; }
+            if (recorder && recorder.state === 'recording') return;
+            stopRecPlayback();          // 换一段新录音前，收掉上一段的试听
+            recChunks = [];
+            recNotes = [];
+            recHeldMidi.clear();
+            recBlob = null;
+            recStartClock = audioCtx.currentTime;
+            try {
+                recorder = new MediaRecorder(recDest.stream, { mimeType: recMime });
+            } catch (e) {
+                recorder = null;
+                showToast('录音启动失败：' + (e && e.message ? e.message : '未知错误'));
+                return;
+            }
+            recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+            recorder.onerror = () => stopRecording(true);
+            recorder.start(1000);       // 1s 分片收 chunk
+            recAutoTimer = setTimeout(() => {
+                if (recorder && recorder.state === 'recording') {
+                    stopRecording();
+                    showToast('录音已达 5 分钟上限，已自动停止');
+                }
+            }, REC_AUTO_STOP_MS);
+            recClockTimer = setInterval(syncRecUI, 500);   // 按钮上的 mm:ss 计时
+            syncRecUI();
+        }
+
+        function stopRecording(fromError) {
+            if (recAutoTimer) { clearTimeout(recAutoTimer); recAutoTimer = null; }
+            if (recClockTimer) { clearInterval(recClockTimer); recClockTimer = null; }
+            const rec = recorder;
+            if (!rec || rec.state === 'inactive') { syncRecUI(); return; }
+            // 还在响的音（off 缺失）：以当前音频时钟补上，导出才有完整 on/off 对
+            const nowT = audioCtx ? audioCtx.currentTime : 0;
+            recNotes.forEach(n => { if (n.off === null || n.off === undefined) n.off = nowT; });
+            rec.onstop = () => {
+                recBlob = recChunks.length ? new Blob(recChunks, { type: recMime || 'audio/webm' }) : null;
+                recChunks = [];
+                if (recBlobUrl) { try { URL.revokeObjectURL(recBlobUrl); } catch (e) {} }
+                recBlobUrl = (recBlob && recBlob.size) ? URL.createObjectURL(recBlob) : '';
+                openRecDock();
+                // v4.23 F5 补现：主流程「开录音→弹完整曲→曲终」结算时录音还在录，
+                // 成果卡的「⤓ 导出录音」当时拿不到成品而隐藏；这里在录音真正收工、
+                // recBlobUrl 就绪的一刻，若结果卡仍开着就把按钮补出来。
+                const doneCard = document.getElementById('tutorDone');
+                const exportBtn = document.getElementById('tutorExportRec');
+                if (exportBtn && doneCard && !doneCard.hidden) exportBtn.hidden = !recBlobUrl;
+            };
+            try {
+                rec.stop();
+            } catch (e) {
+                // stop 抛错（流已失效等）：按失败收尾，绝不给假录音
+                rec.onstop = null;
+                recBlob = null;
+                recChunks = [];
+                if (!fromError) showToast('录音失败，已放弃本次录音');
+                syncRecUI();
+                return;
+            }
+            syncRecUI();
+        }
+
+        function toggleRecording() {
+            if (recorder && recorder.state === 'recording') stopRecording();
+            else startRecording();
+        }
+
+        // v4.23 F3：MIDI 记录钩子。只由指针（count===1）与键盘 keydown/keyup 两条
+        // 用户真实输入路径调用；ctx 为空直接跳过——不伪造 0 时刻（E013 同一原则）。
+        function recNoteOn(note, octave, noteId) {
+            if (!recorder || recorder.state !== 'recording' || !audioCtx) return;
+            if (recNotes.length >= REC_MAX_EVENTS) return;   // 上限 2000 事件：满了不再记
+            const midi = Luoyin.noteToMidi(note, octave);
+            if (midi === null) return;
+            const item = { midi: midi, on: audioCtx.currentTime, off: null };
+            recNotes.push(item);
+            recHeldMidi.set(noteId, item);
+        }
+
+        function recNoteOff(noteId) {
+            if (!noteId) return;
+            if (!recorder || recorder.state !== 'recording') return;
+            const item = recHeldMidi.get(noteId);
+            if (!item) return;
+            recHeldMidi.delete(noteId);
+            item.off = audioCtx ? audioCtx.currentTime : item.on;
+        }
+
+        // ---------- 录音条（复用 .audio-dock 视觉） ----------
+        function recExt() {
+            if (recMime.indexOf('mp4') >= 0) return 'm4a';   // audio/mp4 音频容器习惯用 .m4a
+            if (recMime.indexOf('ogg') >= 0) return 'ogg';
+            return 'webm';
+        }
+
+        function recFileName(prefix, ext) {
+            const d = new Date();
+            const p = (n) => String(n).padStart(2, '0');
+            return prefix + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' +
+                p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
+        }
+
+        function stopRecPlayback() {
+            const audio = document.getElementById('recAudio');
+            if (audio) { try { audio.pause(); } catch (e) {} }
+        }
+
+        function openRecDock() {
+            const dock = document.getElementById('recDock');
+            if (!dock) return;
+            const name = document.getElementById('recDockName');
+            const dl = document.getElementById('recDockDownload');
+            const audio = document.getElementById('recAudio');
+            if (name) name.textContent = '落音录音';
+            if (audio && recBlobUrl) {
+                audio.src = recBlobUrl;
+                audio.load();
+            }
+            if (dl) {
+                dl.hidden = !recBlobUrl;
+                if (recBlobUrl) {
+                    dl.href = recBlobUrl;
+                    dl.download = recFileName('落音-录音-', recExt());
+                }
+            }
+            dock.hidden = false;
+        }
+
+        function exportRecMidi() {
+            if (!recNotes.length) { showToast('没有录到琴声'); return; }
+            if (!(window.LuoyinPractice && window.LuoyinPractice.smfToBlob)) { showToast('MIDI 导出组件未加载'); return; }
+            // BPM：演奏中录制用 60000/play.beatMs，自由录制用 96（spec §4 F3）
+            const bpm = play.active ? Math.max(1, Math.round(60000 / play.beatMs)) : 96;
+            const blob = window.LuoyinPractice.smfToBlob(recNotes, { ppq: 480, bpm: bpm });
+            if (!blob) { showToast('MIDI 导出失败'); return; }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = recFileName('落音-MIDI-', 'mid');
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        }
+
+        function wireRecDock() {
+            const dock = document.getElementById('recDock');
+            if (!dock) return;
+            const audio = document.getElementById('recAudio');
+            const playBtn = document.getElementById('recDockPlay');
+            const fill = document.getElementById('recDockProgressFill');
+            const time = document.getElementById('recDockTime');
+            if (audio) {
+                audio.addEventListener('timeupdate', () => {
+                    const dur = audio.duration || 0;
+                    if (time) time.textContent = fmtClock(audio.currentTime) + ' / ' + fmtClock(dur);
+                    if (fill && dur > 0) fill.style.width = Math.min(100, audio.currentTime / dur * 100) + '%';
+                });
+                audio.addEventListener('ended', () => {
+                    if (playBtn) playBtn.textContent = '▶';
+                    if (fill) fill.style.width = '0%';
+                });
+            }
+            if (playBtn) {
+                playBtn.addEventListener('click', () => {
+                    if (!audio || !audio.src) return;
+                    if (audio.paused) {
+                        audio.play().catch(() => {});
+                        playBtn.textContent = '❚❚';
+                    } else {
+                        audio.pause();
+                        playBtn.textContent = '▶';
+                    }
+                });
+            }
+            const midiBtn = document.getElementById('recDockMidi');
+            if (midiBtn) midiBtn.addEventListener('click', exportRecMidi);
+            const discardBtn = document.getElementById('recDockDiscard');
+            if (discardBtn) {
+                discardBtn.addEventListener('click', () => {
+                    stopRecPlayback();
+                    recBlob = null;
+                    recNotes = [];
+                    recHeldMidi.clear();
+                    if (recBlobUrl) { try { URL.revokeObjectURL(recBlobUrl); } catch (e) {} }
+                    recBlobUrl = '';
+                    const audioEl = document.getElementById('recAudio');
+                    if (audioEl) audioEl.removeAttribute('src');
+                    dock.hidden = true;
+                });
+            }
+        }
+
+        // v4.23 F3 初始化：能力探测（MediaRecorder 缺失或容器全不支持 → 隐藏录音钮）+ 接线
+        recMime = pickRecMime();
+        if (!(window.MediaRecorder && recMime)) {
+            recHideButtons();
+            const hint = document.getElementById('recSupportHint');
+            if (hint) hint.textContent = '不支持';
+        } else {
+            const recBtnFree = document.getElementById('recBtnFree');
+            if (recBtnFree) recBtnFree.addEventListener('click', toggleRecording);
+            const recBtnTutor = document.getElementById('recBtnTutor');
+            if (recBtnTutor) recBtnTutor.addEventListener('click', toggleRecording);
+            wireRecDock();
+            syncRecUI();
+        }
+
+        // pagehide 停止（页面卸载前收尾；不弹 dock——页面正在消失）
+        window.addEventListener('pagehide', () => {
+            if (recorder && recorder.state === 'recording') {
+                if (recAutoTimer) { clearTimeout(recAutoTimer); recAutoTimer = null; }
+                if (recClockTimer) { clearInterval(recClockTimer); recClockTimer = null; }
+                try { recorder.stop(); } catch (e) {}
+            }
+        });
 
         // 音符频率计算：十二平均律，A4 可在设置里校准（默认 440Hz）
         const NOTE_NAMES = Luoyin.NOTE_NAMES;
@@ -3767,6 +5211,8 @@
             if (count === 1) {
                 pressKey(noteId, el.dataset.note, parseInt(el.dataset.octave, 10));
                 if (currentMode === 'tutor') tutorInput(el.dataset.note, noteId);
+                // v4.23 F3：MIDI 记录挂在 pressKey 之后（initAudio 已就绪），只记用户真实按键
+                recNoteOn(el.dataset.note, parseInt(el.dataset.octave, 10), noteId);
             }
         }
 
@@ -3778,6 +5224,7 @@
             if (count <= 0) {
                 notePointerCount.delete(noteId);
                 releaseKey(noteId);
+                recNoteOff(noteId);   // v4.23 F3：最后一根抬起才记 off
             } else {
                 notePointerCount.set(noteId, count);
             }
@@ -3909,6 +5356,7 @@
             heldNoteIds.set(e.code, noteId);
             pressKey(noteId, note, oct);
             if (currentMode === 'tutor') tutorInput(note, noteId);
+            recNoteOn(note, oct, noteId);   // v4.23 F3：键盘弹奏也是用户真实输入
         });
 
         document.addEventListener('keyup', (e) => {
@@ -3916,6 +5364,7 @@
             const noteId = heldNoteIds.get(e.code);
             heldNoteIds.delete(e.code);
             if (noteId) releaseKey(noteId);
+            recNoteOff(noteId);   // v4.23 F3：keyup 记 off
         });
 
         // 切走窗口时收不到 keyup，统一松开，避免按键长鸣；
@@ -3943,15 +5392,20 @@
         const visCanvas = document.getElementById('visualizer');
         const visCtx = visCanvas.getContext('2d');
         let visDataArray = null;
+        let visGrad = null;      // v4.23：渐变缓存，只在柱数变化时重建（旧实现每帧每柱新建渐变）
+        let visBarCount = 0;     // v4.23：桌面 64 柱 / ≤768px 24 柱
+        let visCapY = null;      // v4.23：每柱峰值帽 y（wayou/HTML5_Audio_Visualizer 的 MIT 做法，配色换本站金系）
 
         function drawVisualizer() {
             requestAnimationFrame(drawVisualizer);
 
-            if (!analyser) return;
+            // 页面隐藏时跳过读取与绘制（RAF 空转早已存在，这里只省掉每帧工作）
+            if (!analyser || document.hidden) return;
 
             const dpr = window.devicePixelRatio || 1;
             const w = visCanvas.clientWidth;
             const h = visCanvas.clientHeight;
+            if (!w || !h) return;
 
             // 只在尺寸变化时重设画布；每帧重设会不断重建位图造成性能浪费
             if (visCanvas.width !== Math.round(w * dpr) || visCanvas.height !== Math.round(h * dpr)) {
@@ -3966,21 +5420,37 @@
             const bufferLength = analyser.frequencyBinCount;
             const dataArray = visDataArray;
 
-            const barCount = 64;
+            const barCount = window.innerWidth <= 768 ? 24 : 64;
+            if (barCount !== visBarCount) {
+                visBarCount = barCount;
+                visGrad = null;
+                visCapY = new Array(barCount).fill(h);
+            }
             const barWidth = w / barCount;
             const step = Math.floor(bufferLength / barCount);
 
+            // 渐变整幅建一次（金→暗金，页面色系，不用第三方的红黄绿）
+            if (!visGrad) {
+                visGrad = visCtx.createLinearGradient(0, h, 0, 0);
+                visGrad.addColorStop(0, 'rgba(245, 175, 25, 0.4)');
+                visGrad.addColorStop(0.55, 'rgba(245, 175, 25, 0.75)');
+                visGrad.addColorStop(1, 'rgba(255, 215, 122, 0.95)');
+            }
+
+            const CAP_H = 2;   // 峰值帽厚度
             for (let i = 0; i < barCount; i++) {
                 const value = dataArray[i * step] / 255;
-                const barHeight = value * h * 0.9;
+                const barHeight = Math.min(h, value * h * 0.9);
 
-                const gradient = visCtx.createLinearGradient(0, h, 0, h - barHeight);
-                gradient.addColorStop(0, `rgba(245, 175, 25, 0.8)`);
-                gradient.addColorStop(0.5, `rgba(241, 39, 17, 0.6)`);
-                gradient.addColorStop(1, `rgba(245, 175, 25, 0.3)`);
-
-                visCtx.fillStyle = gradient;
+                visCtx.fillStyle = visGrad;
                 visCtx.fillRect(i * barWidth + 1, h - barHeight, barWidth - 2, barHeight);
+
+                // 峰值帽：柱顶记录最高点，柱体回落后帽子以每帧 1px 速度下落
+                const capTop = h - (barHeight + CAP_H);
+                if (capTop < visCapY[i]) visCapY[i] = Math.max(0, capTop);
+                else if (visCapY[i] < h - CAP_H) visCapY[i] += 1;
+                visCtx.fillStyle = '#ffd77a';
+                visCtx.fillRect(i * barWidth + 1, visCapY[i], barWidth - 2, CAP_H);
             }
         }
 
@@ -4183,6 +5653,34 @@
             return true;
         }
 
+        // v4.23 §2.4/§2.7 动机指纹：把曲目前 12 个发音音的相对音高画成 12 根小竖条。
+        // --p = 音高在「这首曲子自己最低/最高音」区间里的位置（CSS 把 --p 映射成
+        // 高度 calc(22% + var(--p)*70%)），--j = 播放次序（hover 逐根 60ms 延迟）。
+        // 没有可发音音的曲子不插指纹（返回 null，调用方跳过）。纯展示：aria-hidden。
+        function motifSpan(song, small) {
+            const midis = [];
+            (song.notes || []).forEach(item => {
+                if (midis.length >= 12) return;
+                if (!item || !item[0] || typeof item[1] !== 'number') return;
+                const midi = Luoyin.noteToMidi(item[0], item[1]);
+                if (midi !== null) midis.push(midi);
+            });
+            if (!midis.length) return null;
+            const lo = Math.min.apply(null, midis);
+            const hi = Math.max.apply(null, midis);
+            const span = document.createElement('span');
+            span.className = small ? 'motif motif-sm' : 'motif';
+            span.setAttribute('aria-hidden', 'true');
+            midis.forEach((midi, j) => {
+                const bar = document.createElement('i');
+                const p = (hi > lo) ? (midi - lo) / (hi - lo) : 0.5;
+                bar.style.setProperty('--p', p.toFixed(3));
+                bar.style.setProperty('--j', String(j));
+                span.appendChild(bar);
+            });
+            return span;
+        }
+
         function buildSongRow(song, index) {
             const row = document.createElement('div');
             row.className = 'song-row';
@@ -4192,6 +5690,9 @@
             const main = document.createElement('button');
             main.type = 'button';
             main.className = 'song-main';
+            // §2.7：指纹插 .song-main 内第一个孩子（不能做 .song-row 直接子元素，会挤出新列）
+            const motif = motifSpan(song, true);
+            if (motif) main.appendChild(motif);
             const title = document.createElement('span');
             title.className = 'sr-title';
             title.textContent = song.title;
@@ -4562,6 +6063,9 @@
             // 自动伴奏
             stopBacking();
 
+            // v4.23 节拍器：切模式/停止一切即停（v2.0 契约）
+            stopMetronome();
+
             // 新手引导
             resetGuide();
 
@@ -4896,6 +6400,8 @@
         // 补的音走和声路由（柔化、受伴奏音量滑杆控制），用户再按同音会按 E008 抢占规则抢回旋律级
         let ghostAssist = true;
         let lastResult = null;
+        // v4.23 F5：第一个 Miss 的 {index, beat}（「从错处再练」用；play 重置后仍可用）
+        let retryMissInfo = null;
 
         // 演奏模式伴奏音量：直接缩放鼓/低音/和声三条总线（50 = v2.2/v2.3 校准的原电平）。
         // 这是系统性修复：伴奏总线不经过主音量滑杆，此前每加一层新声音都只能靠改常量，
@@ -5026,7 +6532,9 @@
                     widthPct = r.width / pianoRect.width * 100;
                 }
                 const el = document.createElement('div');
-                el.className = 'fall-note';
+                // v4.23：黑键方块加 fn-black 类（熔铜变体，黑白键位一眼区分；
+                // CSS 以 .fall-note.fn-black 键控，缺类时全部呈白键位熔金——优雅降级）
+                el.className = keyEl && keyEl.classList.contains('key-black') ? 'fall-note fn-black' : 'fall-note';
                 el.style.left = leftPct + '%';
                 el.style.width = widthPct + '%';
                 el.style.height = PLAY_BLOCK_H + 'px';
@@ -5041,12 +6549,45 @@
             });
         }
 
+        // v4.23 F1：预备拍数字。由 renderFrame 每帧调用（不新增任何定时器）；
+        // 换字时重触发 .pop 动画（void offsetWidth，与 milestonePop 现行做法一致）。
+        // 时序：首拍 click（countStart）才换入第一个数字；countStart+duration 加 .done
+        //（CSS 160ms 淡出），再过 0.2s 整体移除。
+        function updateCountIn(now) {
+            const ci = play.countIn;
+            const el = document.getElementById('countIn');
+            if (!el) { play.countIn = null; return; }   // 兜底清理已移除就不再每帧检查
+            const endAt = ci.start + ci.plan.duration;
+            if (now >= endAt + 0.2) {
+                el.remove();
+                play.countIn = null;
+                return;
+            }
+            if (now >= endAt) {
+                if (!el.classList.contains('done')) el.classList.add('done');
+                return;
+            }
+            if (now < ci.start) return;   // 首拍 click 才换入数字，此前只显示空框 + COUNT-IN 标签
+            const beatSec = ci.plan.duration / ci.plan.beats;
+            const i = Math.min(ci.plan.beats - 1, Math.max(0, Math.floor((now - ci.start) / beatSec)));
+            const want = ci.plan.numerals[i];
+            const b = el.firstElementChild;
+            if (b && b.textContent !== want) {
+                b.textContent = want;
+                b.classList.remove('pop');
+                void b.offsetWidth;
+                b.classList.add('pop');
+            }
+        }
+
         // 渲染循环：方块 y = f(音频时钟)。dt = 音符时刻 - 现在，
         // dt=PLAY_LEAD 在层顶、dt=0 压判定线、dt<0 坠向判定线下方
         function renderFrame() {
             if (!play.active) return;
             play.raf = requestAnimationFrame(renderFrame);
             const now = audioCtx.currentTime;
+            // v4.23 F1：预备拍数字换字与收尾（零新增定时器，跟随既有 rAF）
+            if (play.countIn) updateCountIn(now);
             let nextTarget = null;
             for (const ev of play.events) {
                 if (!ev.el) continue;
@@ -5083,8 +6624,13 @@
             // 最近的一个未判定音给琴键加目标光，帮助眼睛对位
             if (nextTarget) highlightTarget(nextTarget.note, nextTarget.octave);
             else clearTargetHighlight();
-            // 曲目时间轴走完（最后音符 + 1 秒缓冲）→ 结算
-            if (now > play.startTime + play.totalBeats * play.beatMs / 1000 + 1.0) {
+            // 曲终：循环段到点即无缝 wrap（无 1s 缓冲，段尾=段头）；非循环保留原
+            // 1s 缓冲后结算（v4.22 行为不变）
+            if (play.loop) {
+                if (now >= play.startTime + play.totalBeats * play.beatMs / 1000) {
+                    loopSegment();
+                }
+            } else if (now > play.startTime + play.totalBeats * play.beatMs / 1000 + 1.0) {
                 finishPlay();
             }
         }
@@ -5103,7 +6649,10 @@
                 } else if (ev.kind === 'bass') {
                     playBass(ev.root, 2, ev.time);
                 } else if (ev.kind === 'chord') {
-                    setTimeout(() => fireChordPad(ev), Math.max(0, (ev.time - now) * 1000));
+                    // v4.23 F4：代次令牌——循环 wrap/重锚后，过期的和弦垫 setTimeout
+                    // 回调 no-op（它们走 setTimeout 可拦；鼓/Bass 是精确音频时刻无法撤回）
+                    const gen = play.loopGen;
+                    setTimeout(() => fireChordPad(ev, gen), Math.max(0, (ev.time - now) * 1000));
                 } else if (ev.kind === 'accomp') {
                     // v4.19 伴奏声部：与和弦垫同为 setTimeout 精度，但发声/释放
                     // 生命周期走专管的 activeAccompNotes/accompTimeouts，绝不混入
@@ -5111,8 +6660,10 @@
                     // E008 定时释放守卫 + E009 只走受滑杆控制的和声总线）。
                     const delay = Math.max(0, (ev.time - now) * 1000);
                     const holdMs = Math.max(200, ev.dur * play.beatMs * 0.9);
+                    const gen = play.loopGen;   // v4.23 F4：过期代次的伴奏补响不再发声
                     accompTimeouts.push(setTimeout(() => {
                         if (!play.active) return; // stopAll 已清表，迟到回调不再出声
+                        if (gen !== play.loopGen) return;
                         fireAccompNote(ev.note, ev.octave, holdMs, false, ev.voice);
                     }, delay));
                 }
@@ -5122,8 +6673,10 @@
 
         // 和弦垫发声：发声 ID 进 activeHarmonyNotes、释放定时器进 harmonyTimeouts，
         // stopAll() 全都收得掉（v2.5 契约延续）
-        function fireChordPad(ev) {
+        function fireChordPad(ev, gen) {
             if (!play.active) return;
+            // v4.23 F4：过期代次不补响（循环 wrap/重锚后迟到的和弦垫）
+            if (gen !== undefined && gen !== play.loopGen) return;
             const started = [];
             ev.notes.forEach(([note, octave]) => {
                 const oct = playOctaveFor(note, octave);
@@ -5162,14 +6715,188 @@
             // 用事件解析后的真实落键八度发声，和方块所在的键完全一致
             const ghostOctave = ev.playOctave || ev.octave;
             const id = `${ev.note}${ghostOctave}`;
+            const gen = play.loopGen;   // v4.23 F4：wrap/重锚后迟到的幽灵补音不再发声（新一遍会重新调度）
             setTimeout(() => {
                 if (!play.active || activeNotes.has(id)) return;
+                if (gen !== play.loopGen) return;
                 activeHarmonyNotes.add(id);
                 playNote(id, ev.note, ghostOctave, true);
                 harmonyTimeouts.push(setTimeout(() => {
                     if (activeHarmonyNotes.delete(id)) releaseScheduledNote(id);
                 }, Math.max(150, (ev.dur || 1) * play.beatMs * getSustainCoef())));
             }, 250);
+        }
+
+        // ================================================================
+        // ========== v4.23 F4 分段练习：A–B 循环 + 从错处再练 =============
+        // ================================================================
+        // #loopMark（速度行与 HUD 各一，共用同一状态机）：一按设 A、二按设 B 并
+        // 立即进入无缝循环、三按结束循环（铺回剩余部分自然结算）。
+        // 无缝实现：wrap 时 startTime += 段长（事件/支持表整体平移，无空档）；
+        // setTimeout 迟到回调（和弦垫/幽灵手/伴奏）用 play.loopGen 代次令牌拦掉；
+        // kick/hihat/bass 是精确音频时刻的 Web Audio 调度无法撤回，接缝 ≤0.6s
+        // 可能残留一声鼓点——spec 如实承诺，靠 200ms 金闪与低伴奏密度弱化。
+        function clearLoopMarkers() {
+            document.querySelectorAll('.tutor-progress-bar .ab-mark, .tutor-progress-bar .ab-seg')
+                .forEach(el => el.remove());
+        }
+
+        function loopFlash() {
+            const layer = document.getElementById('fallLanes');
+            if (!layer) return;
+            const flash = document.createElement('div');
+            flash.className = 'loop-flash';   // 200ms 金闪遮"倒带"（样式归样式区）
+            layer.appendChild(flash);
+            setTimeout(() => flash.remove(), 320);
+        }
+
+        // 当前节拍位。时间轴不变量：play.startTime ↔ play.segStartBeat（段起点）
+        function playBeatNow() {
+            if (!audioCtx || !play.beatMs) return 0;
+            const rel = (audioCtx.currentTime - play.startTime) / (play.beatMs / 1000);
+            return play.segStartBeat + rel;
+        }
+
+        function syncLoopUI() {
+            const label = play.loopA === null
+                ? 'A–B 循环'
+                : (play.loop
+                    ? `A${Math.round(play.loopA)} · B${Math.round(play.segEndBeat)} · ×${play.loopCount}`
+                    : `A${Math.round(play.loopA)} · 待终点`);
+            document.querySelectorAll('#loopMark').forEach(btn => { btn.textContent = label; });
+        }
+
+        // 进度条上的 A/B 金刻度与浅金段（类名 .ab-mark/.ab-seg 与样式区约定一致）
+        function drawLoopMarkers() {
+            clearLoopMarkers();
+            const bar = document.querySelector('.tutor-progress-bar');
+            if (!bar || !play.beatTotalFull) return;
+            const segSpan = document.createElement('span');
+            segSpan.className = 'ab-seg';
+            segSpan.style.left = (play.segStartBeat / play.beatTotalFull * 100) + '%';
+            segSpan.style.width = Math.max(0, (play.segEndBeat - play.segStartBeat) / play.beatTotalFull * 100) + '%';
+            bar.appendChild(segSpan);
+            [play.segStartBeat, play.segEndBeat].forEach(b => {
+                const mark = document.createElement('span');
+                mark.className = 'ab-mark';
+                mark.style.left = (b / play.beatTotalFull * 100) + '%';
+                bar.appendChild(mark);
+            });
+        }
+
+        // #loopMark 三段式点击
+        function toggleLoopMark() {
+            if (!play.active || currentMode !== 'tutor') return;
+            if (play.loopA === null) {
+                const cur = playBeatNow();
+                if (cur >= play.beatTotalFull - 1) { showToast('已接近曲尾，设不了起点'); return; }
+                play.loopA = Math.max(0, cur);
+                showToast('已设起点 · 再按一次设终点');
+                syncLoopUI();
+                return;
+            }
+            if (!play.loop) {
+                const a = Math.max(0, Math.floor(play.loopA));
+                const b = Math.max(a + 1, Math.min(Math.ceil(playBeatNow()), play.beatTotalFull));
+                if (b - a < 1) { showToast('终点需在起点之后'); return; }
+                play.loopA = a;
+                enterLoopSegment(a, b);
+                showToast('A–B 循环开始 · ' + a + '–' + b + ' 拍');
+                return;
+            }
+            exitLoopSegment();
+        }
+
+        // 进入循环：立即从 A 重开（时间轴重锚到 now+0.15），循环段 = [A, B]；
+        // 管线与 startGuide 的 fromBeat 分支同源（事件相对化 + 支持表按全曲绝对拍重建）
+        function enterLoopSegment(a, b) {
+            if (!play.active || !audioCtx) return;
+            const song = SONGS[play.songIndex];
+            if (!song) return;
+            play.loopGen++;
+            play.loop = true;
+            play.loopA = a;
+            play.segStartBeat = a;
+            play.segEndBeat = b;
+            play.totalBeats = b - a;
+            play.startTime = audioCtx.currentTime + 0.15;
+            play.events = play.events
+                .filter(ev => ev.beat + 1e-6 >= a && ev.beat - 1e-6 <= b)
+                .map(ev => {
+                    ev.judged = null;   // 重开一遍，全部重新判定
+                    ev.time = play.startTime + (ev.beat - a) * play.beatMs / 1000;
+                    return ev;
+                });
+            play.support = buildSupport(song, play.beatMs, play.startTime - a * play.beatMs / 1000, play.beatTotalFull)
+                .filter(e => e.time >= play.startTime - 0.02);
+            play.schedIdx = 0;
+            play.loopCount = 1;
+            play.score = 0; play.perfect = 0; play.good = 0; play.miss = 0; play.combo = 0; play.maxCombo = 0;
+            play.offsets = [];
+            buildPlayBlocks();
+            drawLoopMarkers();
+            updateComboUI();
+            updateGuideProgress();
+            syncLoopUI();
+        }
+
+        // 无缝 wrap：startTime += 段长（无空档）。曲终分支在段尾时刻调用。
+        // rAF 长停顿（>0.3s 过冲）兜底重锚，避免整段瞬间 Miss。
+        function loopSegment() {
+            if (!play.active || !audioCtx || !play.loop) return;
+            const song = SONGS[play.songIndex];
+            const a = play.segStartBeat;
+            const b = play.segEndBeat;
+            if (!song || !(b > a)) { play.loop = false; finishPlay(); return; }
+            play.loopGen++;
+            const segLen = (b - a) * play.beatMs / 1000;
+            let newStart = play.startTime + segLen;
+            if (audioCtx.currentTime - newStart > 0.3) newStart = audioCtx.currentTime + 0.15;
+            play.startTime = newStart;
+            play.events.forEach(ev => {
+                ev.judged = null;
+                ev.time = play.startTime + (ev.beat - a) * play.beatMs / 1000;
+            });
+            play.support = buildSupport(song, play.beatMs, play.startTime - a * play.beatMs / 1000, play.beatTotalFull)
+                .filter(e => e.time >= play.startTime - 0.02);
+            play.schedIdx = 0;
+            play.loopCount++;
+            play.score = 0; play.perfect = 0; play.good = 0; play.miss = 0; play.combo = 0; play.maxCombo = 0;
+            play.offsets = [];
+            buildPlayBlocks();
+            loopFlash();
+            updateComboUI();
+            updateGuideProgress();
+            syncLoopUI();
+        }
+
+        // 结束循环：从当前位置铺回剩余整曲（含段后部分），弹完自然结算。
+        // 统计不清零——循环遍 + 尾段合并计入本次结算。
+        function exitLoopSegment() {
+            if (!play.active || !audioCtx) return;
+            const song = SONGS[play.songIndex];
+            if (!song) return;
+            play.loopGen++;
+            const cur = Math.max(0, Math.min(playBeatNow(), play.beatTotalFull));
+            play.loop = false;
+            play.startTime = audioCtx.currentTime + 0.15;
+            play.segStartBeat = cur;
+            play.segEndBeat = play.beatTotalFull;
+            play.totalBeats = play.beatTotalFull - cur;
+            play.events = (play.eventsAll || play.events).filter(ev => ev.beat + 1e-6 >= cur - 1e-6);
+            play.events.forEach(ev => {
+                ev.judged = null;
+                ev.time = play.startTime + (ev.beat - cur) * play.beatMs / 1000;
+            });
+            play.support = buildSupport(song, play.beatMs, play.startTime - cur * play.beatMs / 1000, play.beatTotalFull)
+                .filter(e => e.time >= play.startTime - 0.02);
+            play.schedIdx = 0;
+            play.loopA = null;
+            clearLoopMarkers();
+            buildPlayBlocks();
+            showToast('循环结束 · 弹完剩余部分后结算');
+            updateGuideProgress();
+            syncLoopUI();
         }
 
         // 命中特效：冲击波圆环 + 四散粒子
@@ -5275,6 +7002,11 @@
                 btn.type = 'button';
                 btn.className = 'practice-pick';
                 btn.dataset.songIndex = index;
+                // §2.4：左侧 3px 难度色脊靠 data-level 取色（1★ 青 / 2★ 金 / 3★ 熔红）
+                btn.dataset.level = String(Math.max(1, Math.min(3, song.difficulty || 1)));
+                // §2.4：每张卡顶部一条动机指纹（同一组件复用 §2.7 曲库行）
+                const motif = motifSpan(song, false);
+                if (motif) btn.appendChild(motif);
                 const level = document.createElement('span');
                 level.className = 'pp-level';
                 level.textContent = (difficultyLevel === 'expert' ? '高手推荐' : '新手推荐') + ' · ' + difficultyStars(song.difficulty);
@@ -5518,7 +7250,7 @@
             refreshFreeRotateBar();
         }
 
-        function startGuide(index) {
+        function startGuide(index, opts) {
             stopAll();
             const song = SONGS[index];
             if (!song) return;
@@ -5536,7 +7268,11 @@
                 beatMs: song.tempo / rate, startTime: 0, totalBeats: 0,
                 events: [], support: [], schedIdx: 0,
                 schedulerTimer: null, raf: null, laneH: 300,
-                score: 0, perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0
+                score: 0, perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0,
+                offsets: [],                        // v4.23 F5：命中偏移（带符号秒）
+                segStartBeat: 0, segEndBeat: 0,     // v4.23 F4：分段范围（无 opts = 0..全曲）
+                loop: false, loopCount: 0, loopGen: 0, loopA: null,
+                beatTotalFull: 0, eventsAll: []
             };
             // 时间轴：休止符占节拍但不生成方块；只铺一遍，不自动重复
             let beat = 0;
@@ -5550,10 +7286,51 @@
                 beat += dur;
             });
             play.totalBeats = beat;
+            // v4.23 F4：整曲总拍与全量事件引用（循环/分段会收缩 totalBeats/events，
+            // 退出循环铺回剩余部分时要从这里取）
+            play.beatTotalFull = beat;
+            play.eventsAll = play.events.slice();
             // 起点 = 现在 + 预备量：方块从层顶落到判定线正好用掉 PLAY_LEAD
             play.startTime = audioCtx.currentTime + PLAY_LEAD + 0.4;
-            play.events.forEach(ev => { ev.time = play.startTime + ev.beat * play.beatMs / 1000; });
-            play.support = buildSupport(song, play.beatMs, play.startTime, beat);
+            // v4.23 F1 预备拍：与曲速对齐的 4·3·2·1（慢拍减为 2·1）。
+            // 时序铁律（spec §4 F1）：对 startTime 的推迟必须发生在下方
+            // events 逐条定时与 buildSupport 之前——放在其后事件/支持表全按旧
+            // startTime 铺，数字与 click 全部错位。
+            play.countIn = null;
+            const planFn = window.LuoyinPractice && window.LuoyinPractice.countInPlan;
+            const plan = (appSettings.countIn && play.beatMs > 0 && planFn) ? planFn(play.beatMs / 1000) : null;
+            if (plan && plan.beats >= 2 && plan.duration > 0) {
+                const countStart = Math.max(audioCtx.currentTime + 0.35, play.startTime - plan.duration - 0.35);
+                if (countStart + plan.duration + 0.15 > play.startTime) {
+                    play.startTime = countStart + plan.duration + 0.35;
+                }
+                play.countIn = { start: countStart, plan: plan };
+            }
+            // v4.23 F4 分段练习：时间基准必须整体相对化（终审 B3）。
+            // seg = 起始整拍（opts.fromBeat>0 时）；无 opts 时 seg=0，下方两式与
+            // 旧代码逐字节等效（ev.beat-0 === ev.beat、startTime-0 === startTime，
+            // 过滤窗口对既有支持事件是空集）。
+            const seg = (opts && opts.fromBeat > 0) ? Math.max(0, Math.floor(opts.fromBeat)) : 0;
+            if (seg > 0) {
+                play.events = play.events.filter(ev => ev.beat + 1e-6 >= seg);   // 休止符照旧不生成事件
+                play.totalBeats = beat - seg;   // 曲终判定随之正确
+            }
+            play.segStartBeat = seg;
+            play.segEndBeat = beat;
+            // ← 相对基准：方块/判定/进度/曲终共用
+            play.events.forEach(ev => { ev.time = play.startTime + (ev.beat - seg) * play.beatMs / 1000; });
+            // 支持表与事件表同基准（和弦循环相位、kick 网格仍按全曲绝对拍，
+            // buildSupport 一行不改）；过去时刻丢弃，不会"补响"
+            play.support = buildSupport(song, play.beatMs, play.startTime - seg * play.beatMs / 1000, beat)
+                .filter(e => e.time >= play.startTime - 0.02);
+            // 预备拍 click 一次性全部预排（含八分细分；k=0 是高音重拍），
+            // Web Audio 精确时刻调度，不放 setTimeout 逐拍叫醒
+            if (play.countIn) {
+                const ci = play.countIn;
+                for (let k = 0; k * ci.plan.clickStep < ci.plan.duration - 1e-6; k++) {
+                    playClick(ci.start + k * ci.plan.clickStep, k === 0);
+                }
+            }
             applyBackingVolume(parseInt(document.getElementById('playBackingVol').value, 10));
             const fallLayer = document.getElementById('fallLanes');
             if (fallLayer) fallLayer.hidden = false;
@@ -5562,6 +7339,16 @@
             document.body.classList.add('is-playing');
             maybePromptRotate();
             buildPlayBlocks();
+            // v4.23 F1：建 .count-in 覆盖层并立即显示；数字由 renderFrame 在首拍
+            // click（countStart）时刻换入。z 在方块层之上（L5），方块可从其后穿过。
+            if (play.countIn && fallLayer) {
+                const countEl = document.createElement('div');
+                countEl.className = 'count-in';
+                countEl.id = 'countIn';
+                countEl.setAttribute('aria-hidden', 'true');
+                countEl.innerHTML = '<b></b><span>COUNT-IN</span>';
+                fallLayer.appendChild(countEl);
+            }
             document.getElementById('practicePicks').hidden = true;
             document.getElementById('practiceMoreRow').hidden = true;
             document.getElementById('tutorListWrap').hidden = true;
@@ -5598,6 +7385,7 @@
             const now = audioCtx.currentTime;
             let best = null;
             let bestAbs = Infinity;
+            let bestDt = 0;
             for (const ev of play.events) {
                 // 先跳过已判定的，再做窗口 break——已判定事件的时刻不影响扫描
                 if (ev.judged) continue;
@@ -5608,11 +7396,13 @@
                 if (abs <= PLAY_GOOD && abs < bestAbs) {
                     best = ev;
                     bestAbs = abs;
+                    bestDt = dt;
                 }
             }
             if (!best) return;
             const perfect = bestAbs <= PLAY_PERFECT;
             best.judged = 'hit';
+            play.offsets.push(bestDt);   // v4.23 F5：带符号秒（负=偏早、正=偏晚），节奏分布带数据源
             play.combo++;
             play.maxCombo = Math.max(play.maxCombo, play.combo);
             play.score += perfect ? 100 + Math.min(play.combo, 50) * 2 : 60;
@@ -5659,23 +7449,114 @@
             document.getElementById('playAcc').textContent = acc + '%';
         }
 
+        // v4.23 F5：个人最佳读写（localStorage['luoyin.results.v1']，最近 30 条，
+        // 同曲同模式取最高 acc 展示；不进 Luoyin.loadSettings 体系）。
+        // 隐私模式读取抛错 → 返回 null，调用方静默跳过 chip。
+        function updatePersonalBest(songKey, modeName, result) {
+            let list;
+            try {
+                list = JSON.parse(localStorage.getItem('luoyin.results.v1') || '[]');
+                if (!Array.isArray(list)) list = [];
+            } catch (e) {
+                return null;
+            }
+            const same = list.filter(r => r && r.song === songKey && r.mode === modeName && isFinite(r.acc));
+            const prevBest = same.length ? same.reduce((m, r) => Math.max(m, r.acc), 0) : null;
+            list.push({ song: songKey, mode: modeName, grade: result.grade, acc: result.acc,
+                        maxCombo: result.maxCombo, ts: Date.now() });
+            if (list.length > 30) list = list.slice(-30);
+            try { localStorage.setItem('luoyin.results.v1', JSON.stringify(list)); } catch (e) {}
+            const attempts = same.length + 1;
+            const isNew = prevBest === null || result.acc > prevBest;
+            const bestEntry = isNew ? null : same.filter(r => r.acc === prevBest)[0];
+            return {
+                isNew: isNew,
+                bestAcc: isNew ? result.acc : prevBest,
+                bestGrade: isNew ? result.grade : ((bestEntry && bestEntry.grade) || result.grade),
+                attempts: attempts
+            };
+        }
+
+        // v4.23 F5：成果卡渲染（结构对齐 mockup-desktop-result.html；
+        // #tutorDone.result-card 容器样式归样式区，.result-card 类在此落位）。
+        // 圆环 stroke-dashoffset 900ms 过渡：先画满偏移（空环），下一帧落到目标值。
+        function renderResultCard(done, result, best) {
+            const ringC = (2 * Math.PI * 54).toFixed(1);
+            const target = (2 * Math.PI * 54 * (1 - result.acc / 100)).toFixed(1);
+            const stats = [['p', 'Perfect', result.perfect], ['g', 'Good', result.good],
+                           ['m', 'Miss', result.miss], ['c', '最高连击', '×' + result.maxCombo]]
+                .map(([k, label, v]) => `<div class="stat ${k}"><span>${label}</span><b>${v}</b></div>`)
+                .join('');
+            const good = PLAY_GOOD || 0.36;
+            const ticks = play.offsets.map(dt => {
+                const pos = Math.max(2, Math.min(98, 50 + (dt / good) * 48));
+                return `<span class="tick ${dt < 0 ? 'early' : 'late'}" style="left:${pos.toFixed(1)}%"></span>`;
+            }).join('');
+            const tendency = result.early || result.late
+                ? (result.early ? '早 ' + result.early : '') +
+                  (result.early && result.late ? ' · ' : '') +
+                  (result.late ? '晚 ' + result.late : '')
+                : '都在拍上';
+            const bestChip = best
+                ? (best.isNew
+                    ? '<span class="best">🏆 新纪录！</span>'
+                    : `<span class="best">🏆 个人最佳 · ${best.bestGrade} ${best.bestAcc}%（第 ${best.attempts} 次演奏这首）</span>`)
+                : '';
+            done.className = 'tutor-done result-card';
+            done.innerHTML =
+                '<div class="eyebrow">Encore · 演奏完成</div>' +
+                `<h2 class="rc-title">${result.song} <span class="rc-meta">${result.composer ? result.composer + ' · ' : ''}${result.mode}模式 · ${result.date}</span></h2>` +
+                '<div class="score-row">' +
+                    '<div class="ring"><svg viewBox="0 0 128 128" aria-hidden="true">' +
+                        '<circle cx="64" cy="64" r="54" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/>' +
+                        `<circle class="rc-ring-fill" cx="64" cy="64" r="54" fill="none" stroke="#f5af19" stroke-width="10" stroke-linecap="round" ` +
+                        `style="transition:stroke-dashoffset .9s cubic-bezier(.22,1,.36,1)" stroke-dasharray="${ringC}" stroke-dashoffset="${ringC}"/>` +
+                    '</svg><div class="num"><b>' + result.grade + '</b><span>准确率 ' + result.acc + '%</span></div></div>' +
+                    '<div class="stats">' + stats + '</div>' +
+                '</div>' +
+                '<div class="timing"><div class="row1"><span>节奏分布 · 按得偏早还是偏晚</span><span>' + tendency + '</span></div>' +
+                    '<div class="bar">' + (ticks || '<span class="rc-empty">本遍没有命中数据</span>') + '</div></div>' +
+                bestChip;
+            const fill = done.querySelector('.rc-ring-fill');
+            if (fill) requestAnimationFrame(() => { fill.style.strokeDashoffset = target; });
+        }
+
         function finishPlay() {
             play.active = false;
+            play.loop = false;
+            play.loopA = null;
             if (play.raf) cancelAnimationFrame(play.raf);
             if (play.schedulerTimer) clearTimeout(play.schedulerTimer);
             play.schedulerTimer = null;
             clearTargetHighlight();
-            // 剩余方块全部爆裂谢幕
+            // 剩余方块全部爆裂谢幕；预备拍数字/循环金闪一并收掉
+            //（forceFinish 直达结算时预备拍可能还没走完，不能让数字盖在成果卡上）
             const layer = document.getElementById('fallLanes');
-            if (layer) layer.querySelectorAll('.fall-note').forEach(el => {
-                el.classList.add('hit');
-                setTimeout(() => el.remove(), 320);
-            });
+            if (layer) {
+                layer.querySelectorAll('#countIn, .loop-flash').forEach(el => el.remove());
+                layer.querySelectorAll('.fall-note').forEach(el => {
+                    el.classList.add('hit');
+                    setTimeout(() => el.remove(), 320);
+                });
+            }
             const total = play.events.length;
             const judged = play.perfect + play.good + play.miss;
             const acc = judged ? Math.round((play.perfect + play.good * 0.6) / judged * 100) : 100;
             const grade = acc >= 95 ? 'S' : acc >= 85 ? 'A' : acc >= 70 ? 'B' : 'C';
             const song = SONGS[play.songIndex] || null;
+            // v4.23 F5：早/晚倾向计数（|dt| ≤ PLAY_PERFECT 记在拍上）；drawShareCard 不读新字段
+            let early = 0, late = 0, onbeat = 0;
+            play.offsets.forEach(dt => {
+                if (dt < -PLAY_PERFECT) early++;
+                else if (dt > PLAY_PERFECT) late++;
+                else onbeat++;
+            });
+            // 第一个 Miss 的整拍位（从错处再练用）
+            let firstMissBeat = null;
+            for (const ev of play.events) {
+                if (ev.judged === 'miss') { firstMissBeat = Math.floor(ev.beat); break; }
+            }
+            retryMissInfo = firstMissBeat === null ? null : { index: play.songIndex, beat: firstMissBeat };
             lastResult = {
                 song: song ? (song.title || song.name) : '自由演奏',
                 composer: song ? song.composer : '',
@@ -5687,19 +7568,30 @@
                 good: play.good,
                 miss: play.miss,
                 maxCombo: play.maxCombo,
+                early: early, late: late, onbeat: onbeat,
+                loopCount: play.loopCount || 0,
                 date: new Date().toLocaleDateString('zh-CN')
             };
             const done = document.getElementById('tutorDone');
             if (done) {
+                const best = song ? updatePersonalBest(song.title || song.name, lastResult.mode, lastResult) : null;
                 done.hidden = false;
-                done.innerHTML = `🎉 演奏完成！评级 <b class="grade">${grade}</b> · 准确率 ${acc}%` +
-                    `<br>Perfect ${play.perfect} · Good ${play.good} · Miss ${play.miss} · 最高连击 ${play.maxCombo}`;
+                renderResultCard(done, lastResult, best);
             }
-            // 结算页直接给出「下一首 / 再来一遍 / 分享」，别让玩家退出去自己找
+            // 结算页直接给出「下一首 / 再来一遍 / 从错处再练 / 导出录音 / 分享」
             const row = document.getElementById('tutorDoneRow');
             if (row) row.hidden = false;
+            const retryMissBtn = document.getElementById('tutorRetryMiss');
+            if (retryMissBtn) retryMissBtn.hidden = !retryMissInfo;
+            const exportRecBtn = document.getElementById('tutorExportRec');
+            if (exportRecBtn) {
+                const recUrl = (typeof recBlobUrl !== 'undefined') ? recBlobUrl : '';
+                exportRecBtn.hidden = !recUrl;   // 本次开着录音才有成品可交到录音条
+            }
             setTutorFeedback('', '');
             updateGuideProgress();
+            clearLoopMarkers();
+            syncLoopUI();   // 循环标记复位（按钮文字回到「A–B 循环」）
         }
 
         function resetGuide() {
@@ -5717,7 +7609,9 @@
             restoreBackingVolume(); // 三条总线恢复原电平，别影响"播放/自动伴奏"模式
             const layer = document.getElementById('fallLanes');
             if (layer) {
-                layer.querySelectorAll('.fall-note, .judge-pop, .hit-ring, .hit-particle, .milestone-pop')
+                // v4.23：#countIn 兜底加入清理列表——stopAll/blur/退出任一路径都收得掉；
+                // .loop-flash（F4 循环倒带金闪）同批兜底
+                layer.querySelectorAll('.fall-note, .judge-pop, .hit-ring, .hit-particle, .milestone-pop, #countIn, .loop-flash')
                     .forEach(el => el.remove());
                 layer.hidden = true;
             }
@@ -5729,8 +7623,15 @@
                 active: false, songIndex: -1, rate: 1, startTime: 0, beatMs: 400,
                 totalBeats: 0, events: [], support: [], schedIdx: 0,
                 schedulerTimer: null, raf: null, laneH: 300,
-                score: 0, perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0
+                score: 0, perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0,
+                offsets: [],                       // v4.23 F5：与 startGuide 同形（漏一处首次命中即 TypeError）
+                segStartBeat: 0, segEndBeat: 0,    // v4.23 F4：循环状态随新 play 对象天然清空
+                loop: false, loopCount: 0, loopGen: 0, loopA: null,
+                beatTotalFull: 0, eventsAll: []
             };
+            // v4.23 F4/F5：进度条 A/B 刻度与从错处再练信息一并收掉
+            clearLoopMarkers();
+            retryMissInfo = null;
             if (tutorFeedbackTimer) {
                 clearTimeout(tutorFeedbackTimer);
                 tutorFeedbackTimer = null;
@@ -5831,6 +7732,19 @@
             if (!silent) showToast(keyHintsOn ? '已显示键盘提示条' : '已隐藏键盘提示条');
         }
 
+        // v4.23 F1：预备拍开关（设置 → 演奏）。读取发生在每次 startGuide，
+        // 演奏进行中切换只影响下一首（进行中的 play.countIn 已快照）
+        function setCountIn(on, silent) {
+            appSettings.countIn = !!on;
+            Luoyin.saveSettings({ countIn: appSettings.countIn });
+            const toggle = document.getElementById('countInToggle');
+            if (toggle) {
+                toggle.classList.toggle('on', appSettings.countIn);
+                toggle.setAttribute('aria-checked', appSettings.countIn ? 'true' : 'false');
+            }
+            if (!silent) showToast(appSettings.countIn ? '预备拍已开启' : '预备拍已关闭');
+        }
+
         function syncDifficultyUI() {
             const cfg = Luoyin.difficultyConfig(difficultyLevel);
             document.querySelectorAll('.difficulty-switch button').forEach(btn => {
@@ -5855,6 +7769,7 @@
             if (['novice', 'expert'].indexOf(level) < 0) return;
             if (difficultyLevel === level && !silent) return;
             difficultyLevel = level;
+            document.body.dataset.diff = level;   // v4.23：难度分段滑块定位（skin 用 body[data-diff]）
             appSettings.difficulty = level;
             const cfg = Luoyin.difficultyConfig(level);
             PLAY_PERFECT = cfg.perfect;
@@ -6136,6 +8051,8 @@
         setNoteSystem(appSettings.noteSystem, true);
         setKeyHints(appSettings.keyHints, true);
         setDifficulty(appSettings.difficulty, true);
+        setCountIn(appSettings.countIn, true);   // v4.23：设置弹层预备拍开关初始态
+        syncMetroUI();                           // v4.23：节拍器按钮/BPM 显示初始态
         buildPracticePicks();
         wirePracticeUI();
         buildTutorList();
@@ -6193,6 +8110,11 @@
                         startTime: play.startTime,
                         beatMs: play.beatMs,
                         totalBeats: play.totalBeats,
+                        // v4.23 F4 分段/循环只读字段（e2e 断言 playInfo.loop）
+                        segStartBeat: play.segStartBeat || 0,
+                        segEndBeat: play.segEndBeat || 0,
+                        loop: !!play.loop,
+                        loopCount: play.loopCount || 0,
                         events: play.events.map(e => ({ note: e.note, octave: e.octave, playOctave: e.playOctave, beat: e.beat, time: e.time, judged: e.judged })),
                         accompEvs: play.support.filter(e => e.kind === 'accomp')
                             .map(e => ({ note: e.note, octave: e.octave, time: e.time, dur: e.dur }))
@@ -6231,6 +8153,11 @@
             startGuide: startGuide,
             startSong: function (index) { setMode('tutor'); startGuide(index); },
             stopAll: stopAll,
+            // v4.23 F5 调试口：直达结算，供 e2e 验证成果卡与按钮
+            forceFinish: function () {
+                if (play.active) finishPlay();
+                return lastResult;
+            },
             importMidi: function (arrayBuffer, name) { return LuoyinImport.parseMidiBuffer(arrayBuffer, name || 'test.mid'); },
             showToast: showToast
         };
@@ -6265,6 +8192,12 @@
         });
 
         document.getElementById('tutorExit').addEventListener('click', stopAll);
+
+        // v4.23 节拍器（free 面板）与预备拍开关（设置 → 演奏）
+        document.getElementById('metroToggle').addEventListener('click', toggleMetronome);
+        document.getElementById('metroBpmDown').addEventListener('click', () => setMetroBpm(metro.bpm - METRO_BPM_STEP));
+        document.getElementById('metroBpmUp').addEventListener('click', () => setMetroBpm(metro.bpm + METRO_BPM_STEP));
+        document.getElementById('countInToggle').addEventListener('click', () => setCountIn(!appSettings.countIn));
 
         document.getElementById('rotatePortraitBtn').addEventListener('click', () => {
             rotateDismissed = true; // 会话内记住：之后进演奏不再打扰
@@ -6330,6 +8263,23 @@
             if (play.songIndex < 0) return;
             startGuide(play.songIndex);
         });
+
+        // v4.23 F5「从错处再练」：定位第一个 Miss 的整拍位重开一段（含预备拍），
+        // 与 A–B 共用 startGuide 的 fromBeat 相对化管线
+        document.getElementById('tutorRetryMiss').addEventListener('click', () => {
+            const info = retryMissInfo;
+            if (!info || info.index < 0 || !SONGS[info.index]) return;
+            startGuide(info.index, { fromBeat: info.beat });
+        });
+
+        // v4.23 F5「导出录音」：本次演奏开着录音时才显示；一键把成品交到录音条
+        //（复用 C2 的 openRecDock / recBlobUrl，不新增第二条 dock 逻辑）
+        document.getElementById('tutorExportRec').addEventListener('click', () => {
+            if (typeof recBlobUrl !== 'undefined' && recBlobUrl && typeof openRecDock === 'function') openRecDock();
+        });
+
+        // v4.23 F4：A–B 循环（速度行与 HUD 两个 #loopMark 共用同一状态机）
+        document.querySelectorAll('#loopMark').forEach(btn => btn.addEventListener('click', toggleLoopMark));
 
         document.getElementById('playRateSlider').addEventListener('input', (e) => {
             document.getElementById('playRateValue').textContent = e.target.value + '%';

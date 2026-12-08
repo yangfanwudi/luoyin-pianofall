@@ -28,7 +28,9 @@
     ghostAssist: true,
     playRate: 65,
     playBackingVol: 25,
-    sustain: 50                // 延音余音 0–100：自动弹奏的停留时值与释放尾音都按它缩放
+    sustain: 50,               // 延音余音 0–100：自动弹奏的停留时值与释放尾音都按它缩放
+    countIn: true,             // v4.23 预备拍（F1）：演奏开始前先数 4·3·2·1，默认开
+    metroBpm: 96               // v4.23 节拍器（F2）：BPM 40–208，步长 4
   };
 
   var settings = Object.assign({}, DEFAULT_SETTINGS);
@@ -69,6 +71,12 @@
     // 延音余音：旧存档没有这个键时用默认 50；非法/越界值夹到 0–100
     if (typeof settings.sustain !== 'number' || !isFinite(settings.sustain)) settings.sustain = DEFAULT_SETTINGS.sustain;
     settings.sustain = Math.max(0, Math.min(100, settings.sustain));
+    // v4.23 预备拍/节拍器：布尔与 BPM 合法值校验（非法回默认，BPM 夹到 40–208）
+    if (typeof settings.countIn !== 'boolean') settings.countIn = DEFAULT_SETTINGS.countIn;
+    if (typeof settings.metroBpm !== 'number' || !isFinite(settings.metroBpm)) {
+      settings.metroBpm = DEFAULT_SETTINGS.metroBpm;
+    }
+    settings.metroBpm = Math.max(40, Math.min(208, Math.round(settings.metroBpm)));
     return settings;
   }
 
@@ -236,7 +244,7 @@
   function keyLabelForOffset(offset) { return codeLabel(codeForOffset(offset)); }
 
   window.Luoyin = {
-    VERSION: '4.22.0', // 与 index.html 的 APP_VERSION 同步；用于识别「新 HTML + 旧 JS」混合缓存
+    VERSION: '4.23.0', // 与 index.html 的 APP_VERSION 同步；用于识别「新 HTML + 旧 JS」混合缓存
     NOTE_NAMES: NOTE_NAMES,
     SOLFEGE: SOLFEGE,
     SOLFEGE_SIMPLE: SOLFEGE_SIMPLE,

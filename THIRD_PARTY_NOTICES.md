@@ -34,6 +34,12 @@
 - 源码：https://github.com/gigliof/bach-to-basics
 - 许可：MIT
 
+## HTML5 Audio Visualizer
+
+- 用途：可视化器峰值帽做法的参考——每柱记录 capY、柱体回落后帽子逐帧下落（capHeight/capYPositionArray）；本项目按页面金→暗金配色重写，未复制其红黄绿配色与代码。
+- 源码：https://github.com/wayou/HTML5_Audio_Visualizer
+- 许可：MIT
+
 ## Mutopia Project
 
 - 用途：`site/js/songs-full.js`、`site/js/songs-long.js`、`site/js/songs-famous.js` 中 37 首完整曲的 MIDI 来源与主旋律提取（v4.19 时点）。

@@ -52,6 +52,14 @@ function loadImport(Luoyin) {
   return context.window.LuoyinImport;
 }
 
+// v4.23：练习工具纯函数层（预备拍 countInPlan 等），window.LuoyinPractice + module.exports 双兼容
+function loadPracticeTools() {
+  const context = { window: {}, console };
+  vm.createContext(context);
+  vm.runInContext(read('js/practice-tools.js'), context, { filename: 'practice-tools.js' });
+  return context.window.LuoyinPractice;
+}
+
 export function run() {
   const L = loadConfig();
   const results = [];
@@ -74,7 +82,7 @@ export function run() {
     assert.equal(L.noteLabel('C', 4), 'C4');
   });
   check('应用版本号同步', () => {
-    assert.equal(L.VERSION, '4.22.0');
+    assert.equal(L.VERSION, '4.23.0');
   });
   check('manifest 图标存在且 maskable 已更新', () => {
     const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -187,6 +195,79 @@ export function run() {
     assert.equal(L.difficultyConfig('novice').rate, 60);
     assert.equal(L.difficultyConfig('expert').rate, 100);
     assert.ok(L.difficultyConfig('novice').perfect > L.difficultyConfig('expert').perfect);
+  });
+
+  // ---------- v4.23 F1 预备拍：countInPlan（js/practice-tools.js，纯函数） ----------
+  const PT = loadPracticeTools();
+  check('countInPlan 预备拍计划（慢拍减拍/总长上限 4s/八分 click/numerals）', () => {
+    // 常规快拍：4 拍 4·3·2·1，总长 ≤ 4s，click 逐拍不细分
+    const fast = PT.countInPlan(0.6);
+    assert.equal(fast.beats, 4);
+    assert.equal(fast.duration, 2.4);
+    assert.ok(fast.duration <= 4.0);
+    assert.equal(fast.clickStep, 0.6);
+    assert.equal(fast.numerals.join(','), '4,3,2,1');
+    // 慢拍减拍：月光新手 1.54s/拍 → 4 拍 6.16s 超限 → 减为 2 拍 2·1
+    const slow = PT.countInPlan(1.54);
+    assert.equal(slow.beats, 2);
+    assert.equal(slow.duration, 3.08);
+    assert.ok(slow.duration <= 4.0);
+    assert.equal(slow.numerals.join(','), '2,1');
+    // 总长上限 4s + 八分 click：1.1s/拍 → 4 拍 4.4s 超限减为 2 拍；>0.8s 细分成八分（步长减半）
+    const mid = PT.countInPlan(1.1);
+    assert.equal(mid.beats, 2);
+    assert.ok(mid.duration <= 4.0);
+    assert.ok(Math.abs(mid.clickStep - 0.55) < 1e-9);
+    // 细分边界：0.8s 恰好不细分（4 拍 3.2s ≤ 4s），0.9s 细分
+    const edge = PT.countInPlan(0.8);
+    assert.equal(edge.beats, 4);
+    assert.equal(edge.clickStep, 0.8);
+    const justOver = PT.countInPlan(0.9);
+    assert.equal(justOver.beats, 4);
+    assert.ok(Math.abs(justOver.clickStep - 0.45) < 1e-9);
+    // numerals 与拍数一致；极慢拍下限 2 拍；非法入参返回 null（调用方跳过 count-in，F1 降级）
+    assert.equal(PT.countInPlan(0.35).numerals.join(','), '4,3,2,1');
+    assert.equal(PT.countInPlan(3).beats, 2);
+    assert.equal(PT.countInPlan(0), null);
+    assert.equal(PT.countInPlan(-1), null);
+    assert.equal(PT.countInPlan(NaN), null);
+  });
+
+  // ---------- v4.23 F3 录音棚：SMF 编码（js/practice-tools.js，自写零依赖） ----------
+  check('smfEncode MIDI 文件（MThd/division 480/tempo meta/note on-off delta）', () => {
+    const toHex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join(' ');
+    // bpm 60、ppq 480：tick = t × 480；两音 C4(0–1s) 与 E4(0.5–1.5s)
+    const bytes = PT.smfEncode(
+      [{ midi: 60, on: 0, off: 1 }, { midi: 64, on: 0.5, off: 1.5 }],
+      { ppq: 480, bpm: 60 }
+    );
+    const hex = toHex(bytes);
+    // 头字节 MThd + format 0 + 1 轨 + division 480 (0x01E0)
+    assert.ok(hex.startsWith('4d 54 68 64 00 00 00 06 00 00 00 01 01 e0'),
+      'MThd/division: ' + hex.slice(0, 44));
+    assert.ok(hex.includes('4d 54 72 6b'), 'MTrk 块头');
+    // tempo meta：bpm 60 → 1,000,000 μs/四分音符 = 0x0f4240
+    assert.ok(hex.includes('ff 51 03 0f 42 40'), 'tempo meta 60bpm');
+    // note on/off（delta 0 起、velocity on 0x64 / off 0x40）
+    assert.ok(hex.includes('00 90 3c 64'), 'C4 note on @delta0');
+    assert.ok(hex.includes('81 70 90 40 64'), 'E4 note on @delta240');
+    assert.ok(hex.includes('81 70 80 3c 40'), 'C4 note off @tick480');
+    assert.ok(hex.includes('81 70 80 40 40'), 'E4 note off @tick720');
+    // 同 tick off 先于 on：60(off)@480 与 64(on)@480 若同时出现，off 应在前
+    // 轨尾 End of Track
+    assert.ok(hex.endsWith('00 ff 2f 00'), 'EOT: ' + hex.slice(-12));
+    // bpm 换算 + 非法事件过滤：off ≤ on 与 off 缺失的整条跳过
+    const bad = PT.smfEncode(
+      [{ midi: 60, on: 1, off: 1 }, { midi: 62, on: 0 }, { midi: 62, on: 0, off: 0.5 }],
+      { ppq: 480, bpm: 120 }
+    );
+    const badHex = toHex(bad);
+    assert.ok(badHex.includes('ff 51 03 07 a1 20'), 'tempo meta 120bpm（500000μs）');
+    assert.ok(badHex.includes('90 3e 64'), 'D4(62=0x3e) note on 保留');
+    assert.ok(!badHex.includes('90 3c 64'), 'C4（off ≤ on）整条跳过');
+    assert.ok(badHex.endsWith('00 ff 2f 00'), 'bad case EOT');
+    // smfToBlob 在 Node vm 沙箱（无 Blob）返回 null，不抛错
+    assert.equal(PT.smfToBlob([{ midi: 60, on: 0, off: 1 }], { ppq: 480, bpm: 60 }), null);
   });
 
   const songs = loadSongs(L);
