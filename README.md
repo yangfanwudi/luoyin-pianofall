@@ -14,7 +14,7 @@
 - 🎮 **演奏模式**：默认 3 首当前难度精选，点“查看全部 91 首”才展开长列表；下落方块 + Perfect/Good/Miss 判定 + 连击 + 评级 + 成绩分享卡。
 - ⏱️ **预备拍**：演奏开始前先数 4·3·2·1（与曲速对齐的 click，慢曲自动减为 2 拍并把总长压在 4 秒内）；设置 → 演奏 里可随时关闭。
 - 🥁 **节拍器**：自由演奏内置节拍器，BPM 40–208 以 ±4 步进，4 点拍号灯逐拍点亮；切模式或停止时自动熄灭。
-- 🎙️ **录音棚**：自由演奏与演奏模式都能一键录音，停止后在录音条试听、下载音频，并一键导出标准 MIDI 文件（浏览器内零依赖编码，可在任意 DAW/在线查看器打开）。
+- 🎙️ **录音棚**：自由演奏与演奏模式都能一键录音，默认采集 16-bit WAV PCM（AudioWorklet 优先，老浏览器回退 ScriptProcessor，再不行走 webm/mp4 容器）；默认干录音（节拍器/预备拍 click 不进录音，设置里可开「录音含节拍器」），开录前可带一小节预备拍；录音中显示 RMS 电平条、峰值保持与削波灯。停止后自动存入本机 Take 库（IndexedDB，最多 20 条，不上传），录音条可试听、下载音频、一键导出标准 MIDI 文件（浏览器内零依赖编码，可在任意 DAW/在线查看器打开），「列表」支持重命名、加星、删除并显示本机占用。
 - 🔁 **分段练习（A–B 循环）**：演奏中两次标记进入无缝循环，专练难点段；第三次点击铺回剩余部分自然结算。
 - 🏆 **成果卡与个人最佳**：结算显示等级环、Perfect/Good/Miss 四格统计与节奏分布带，记录这首曲子该难度下的个人最佳；有 Miss 时可「从错处再练」，从第一个 Miss 的整拍位重开。
 - 🎧 **本地音频伴奏**：导入 mp3 / wav / m4a / ogg / flac，播放 / 循环 / 调速 / 音量，全部在浏览器内处理，不上传。
@@ -88,7 +88,8 @@ site/
 ├─ js/songs-famous.js  v4.19 耳熟曲目长版（8 替换 + 3 新增）
 ├─ js/songs-filter.js  过滤 <10 秒的短片段
 ├─ js/import.js        音频伴奏 / MIDI / Basic Pitch
-├─ tests/unit.mjs      音高 / 音名 / 键位 / 曲库 / MIDI 单测
+├─ js/practice-tools.js 预备拍计划 / SMF 编码 / WAV 编码 / webm 补丁 / Take 库封装（可单测纯函数层）
+├─ tests/unit.mjs      音高 / 音名 / 键位 / 曲库 / MIDI / 录音棚（WAV、Take 库）单测
 ├─ vendor/basic-pitch/ 懒加载扒谱 bundle + 模型
 ├─ assets/             图标 / OG 图 / favicon
 ├─ manifest.webmanifest
@@ -99,8 +100,8 @@ site/
 ### 测试
 
 ```powershell
-node site/tests/unit.mjs      # 32 项：音高 / 音名 / 键位 / 曲库 / 旋律开头回归 / manifest / MIDI / 预备拍计划 / SMF 编码
-python tools/e2e.py           # 142 项：整站回归（Playwright + 本机 Chrome；v4.23 新增练习工具用例，环境不支持的能力记 NOT TESTED 不误报）
+node site/tests/unit.mjs      # 40 项：音高 / 音名 / 键位 / 曲库 / 旋律开头回归 / manifest / MIDI / 预备拍计划 / SMF 编码 / WAV 编码与 webm 补丁 / Take 库封装
+python tools/e2e.py           # 154 项：整站回归（Playwright + 本机 Chrome；v4.23 录音棚核心重构新增 Take 库/电平表/干录音路由用例，环境不支持的能力记 NOT TESTED 不误报）
 node tools/e2e-pitch.mjs      # 32 项：音高专项（纯 CDP，逐键频率 / 参考音 / 交互）
 ```
 

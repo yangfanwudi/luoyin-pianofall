@@ -40,6 +40,18 @@
 - 源码：https://github.com/wayou/HTML5_Audio_Visualizer
 - 许可：MIT
 
+## audiobuffer-to-wav
+
+- 用途：录音棚 WAV 采集路径（v4.23 录音棚核心重构）的编码器做法参考——RIFF/WAVE 布局与「sample<0 乘 0x8000、否则乘 0x7FFF」的 16-bit 定标一致；编码器为项目自写（`site/js/practice-tools.js` 的 `wavEncode`），零依赖，未复制其代码。
+- 源码：https://github.com/Jam3/audiobuffer-to-wav
+- 许可：MIT
+
+## fix-webm-duration
+
+- 用途：MediaRecorder webm 停止后按墙钟时长补 Duration（EBML `Segment>Info>Duration` 覆写/插入 + 父元素 size vint 修正）的思路参考；补丁为项目自写最小实现（`site/js/practice-tools.js` 的 `patchWebmDuration`，≤200 行），未复制其代码。
+- 源码：https://github.com/legokichi/fix-webm-duration
+- 许可：MIT
+
 ## Mutopia Project
 
 - 用途：`site/js/songs-full.js`、`site/js/songs-long.js`、`site/js/songs-famous.js` 中 37 首完整曲的 MIDI 来源与主旋律提取（v4.19 时点）。

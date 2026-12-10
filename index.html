@@ -3655,6 +3655,205 @@
             /* 呼吸/律动类 infinite 动画（M11/M16）在全局块 iteration→1 下自然静止 */
         }
     </style>
+    <style id="rec-studio-v424">
+        /* v4.23 录音棚核心重构（R2–R4）：电平表 / Take 库 / 预备拍计数态。
+           追加式独立覆盖层（与 skin-v423 同纪律：回滚 = 删整个块）；颜色只用
+           既有 NEON/烛光 token（--gold/--ember/--bad/--gold-hi/--line-1/--ink-*）。
+           本块不含任何 animation/transition，reduced-motion 无需追加规则。 */
+        .rec-meter {
+            position: fixed;
+            left: 50%;
+            bottom: 150px;
+            transform: translateX(-50%);
+            z-index: 41;
+            width: min(520px, calc(100% - 40px));
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 11px;
+            border: 1px solid var(--line-1);
+            background: rgba(18, 17, 16, 0.86);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+            pointer-events: none;
+        }
+        .rec-meter[hidden] { display: none; }
+        .rec-meter-label {
+            font-size: 10px;
+            letter-spacing: .12em;
+            color: var(--bad);
+            flex: none;
+        }
+        .rec-meter-track {
+            position: relative;
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(246, 239, 227, 0.10);
+            overflow: visible;
+        }
+        .rec-meter-fill {
+            position: absolute;
+            top: 0; bottom: 0; left: 0;
+            width: 0%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--gold), var(--ember));
+        }
+        .rec-meter-hold {
+            position: absolute;
+            top: -2px; bottom: -2px;
+            left: 0%;
+            width: 2px;
+            border-radius: 1px;
+            background: var(--gold-hi);
+            opacity: .9;
+        }
+        .rec-meter-clip {
+            flex: none;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: rgba(246, 239, 227, 0.15);
+        }
+        .rec-meter-clip.on {
+            background: var(--bad);
+            box-shadow: 0 0 8px rgba(248, 113, 113, .9);
+        }
+        /* 预备拍计数态：录音钮从红切换到烛金数字 */
+        .rec-fab.counting {
+            border-color: rgba(245, 175, 25, .5);
+            background: rgba(245, 175, 25, .12);
+            color: var(--gold-hi);
+        }
+        .rec-fab.counting i {
+            animation: none;
+            background: var(--gold);
+            box-shadow: 0 0 6px rgba(245, 175, 25, .8);
+        }
+        /* Take 库面板（录音条内） */
+        .takes-panel {
+            margin-top: 8px;
+            padding: 8px 0 2px;
+            border-top: 1px solid var(--line-1);
+        }
+        .takes-panel[hidden] { display: none; }
+        .takes-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .take-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 2px;
+            border-bottom: 1px dashed var(--line-1);
+            font-size: 12px;
+        }
+        .take-row:last-child { border-bottom: none; }
+        .take-star { min-width: 34px; color: var(--ink-3); }
+        .take-star.starred { color: var(--gold); }
+        .take-name {
+            flex: 1 1 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: text;
+            color: var(--ink-2);
+        }
+        .take-rename {
+            width: 100%;
+            min-width: 120px;
+            font-size: 12px;
+            color: var(--ink-1);
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(245, 175, 25, .45);
+            border-radius: 5px;
+            padding: 3px 6px;
+            outline: none;
+        }
+        .take-dur {
+            flex: none;
+            color: var(--ink-3);
+            font-variant-numeric: tabular-nums;
+        }
+        .take-empty {
+            padding: 8px 2px;
+            font-size: 12px;
+            color: var(--ink-3);
+        }
+        .takes-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 6px;
+            font-size: 11px;
+            color: var(--ink-3);
+        }
+        @media (max-width: 768px) {
+            .rec-meter { bottom: 170px; width: calc(100% - 24px); }
+        }
+        /* —— 二期：波形 / trim 把手（颜色只用既有 NEON/烛光 token 同值） —— */
+        .wave-row {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid var(--line-1);
+        }
+        .wave-row[hidden] { display: none; }
+        .wave-canvas-wrap {
+            position: relative;
+            height: 48px;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.30);
+            /* overflow visible：把手（宽 10px，中心对齐边界）在 0%/100% 处
+               允许外溢 5px，否则端点把手被裁掉一半拖不到 */
+            overflow: visible;
+            cursor: crosshair;
+        }
+        .wave-canvas-wrap canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 6px;
+        }
+        .wave-handle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 10px;
+            padding: 0;
+            border: none;
+            border-radius: 0;
+            background: transparent;
+            cursor: ew-resize;
+            outline: none;
+        }
+        .wave-handle::before {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0;
+            left: 4px;
+            width: 2px;
+            background: var(--gold-hi);
+            opacity: .85;
+        }
+        .wave-handle:focus-visible::before { opacity: 1; width: 3px; }
+        .wave-handle[data-side="r"]::before { left: 4px; }
+        .wave-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 4px;
+            font-size: 11px;
+            color: var(--ink-3);
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
 </head>
 <body>
     <div class="stale-banner" id="staleBanner" hidden role="alert">
@@ -3954,21 +4153,49 @@
         <div class="dock-progress" id="audioDockProgress" role="progressbar" aria-label="伴奏进度"><div id="audioDockProgressFill"></div></div>
     </div>
 
-    <!-- v4.23 F3 录音条：复用 .audio-dock 视觉；录音只在内存 Blob，刷新后不保留 -->
+    <!-- v4.23 录音棚核心重构 R4：录音中电平表（独立于 dock，只在采集时显示） -->
+    <div class="rec-meter" id="recMeter" hidden aria-hidden="true">
+        <span class="rec-meter-label">REC</span>
+        <div class="rec-meter-track"><div class="rec-meter-fill" id="recMeterFill"></div><div class="rec-meter-hold" id="recMeterHold"></div></div>
+        <span class="rec-meter-clip" id="recMeterClip"></span>
+    </div>
+
+    <!-- v4.23 录音条：复用 .audio-dock 视觉。Take 库（本机 IndexedDB）自动保存，
+         刷新后仍在；「列表」可回放/重命名/加星/删除并显示占用；不上传。 -->
     <div class="audio-dock rec-dock" id="recDock" hidden>
         <div class="dock-top">
             <span class="dock-name" id="recDockName">落音录音</span>
             <span class="dock-time" id="recDockTime">0:00 / 0:00</span>
             <div class="dock-controls">
                 <button class="icon-btn" id="recDockPlay" type="button" aria-label="播放或暂停录音">▶</button>
-                <a class="icon-btn" id="recDockDownload" role="button" hidden>下载</a>
+                <a class="icon-btn" id="recDockDlProcessed" role="button" hidden title="静音裁剪 + 峰值归一化(-1dBFS) + 淡入淡出">WAV(处理后)</a>
+                <a class="icon-btn" id="recDockDownload" role="button" hidden title="未经处理的原始录音">原始</a>
                 <button class="icon-btn" id="recDockMidi" type="button">导出 MIDI</button>
+                <button class="icon-btn" id="recDockList" type="button" aria-expanded="false" aria-controls="takesPanel">列表</button>
                 <button class="icon-btn" id="recDockDiscard" type="button">丢弃</button>
             </div>
         </div>
+        <div class="wave-row" id="recWaveRow" hidden>
+            <div class="wave-canvas-wrap" id="recWaveWrap">
+                <canvas id="recWave" height="48"></canvas>
+                <button class="wave-handle" id="recWaveHandleL" type="button" aria-label="裁剪起点（←/→ 每次微调 10ms）" hidden></button>
+                <button class="wave-handle" id="recWaveHandleR" type="button" aria-label="裁剪终点（←/→ 每次微调 10ms）" hidden></button>
+            </div>
+            <div class="wave-actions">
+                <span class="wave-trim-info" id="recWaveTrimInfo">解析波形中…</span>
+                <button class="icon-btn" id="recWaveTrimApply" type="button" title="把当前 Take 裁剪为选中区间（覆盖保存）">应用裁剪</button>
+            </div>
+        </div>
         <div class="dock-progress" id="recDockProgress" role="progressbar" aria-label="录音试听进度"><div id="recDockProgressFill"></div></div>
-        <p class="rec-dock-note">录音只保存在本机内存里，刷新后不保留，也不会上传。</p>
+        <p class="rec-dock-note">录音自动存入本机 Take 库（IndexedDB，默认 WAV），不上传；最多保留 20 条。</p>
         <audio id="recAudio" preload="metadata" hidden></audio>
+        <div class="takes-panel" id="takesPanel" hidden>
+            <ul class="takes-list" id="takesList"></ul>
+            <div class="takes-foot">
+                <span id="takesUsage">占用统计中…</span>
+                <button class="icon-btn" id="takesRefresh" type="button">刷新占用</button>
+            </div>
+        </div>
     </div>
 
     <div class="modal-backdrop install-backdrop" id="settingsModal" hidden>
@@ -4063,14 +4290,23 @@
                 </div>
             </div>
 
-            <!-- v4.23 我的录音分区（F3）：能力状态 + 使用说明，无持久化 -->
+            <!-- v4.23 我的录音分区（F3 + 录音棚核心重构）：能力状态 + Take 库入口 + 开关 -->
             <div class="modal-section">
                 <h3>我的录音</h3>
                 <div class="setting-row">
                     <div>录音棚
-                        <span class="desc">自由演奏或演奏模式点「● 录音」开始，停止后在底部录音条试听、下载或导出 MIDI。录音只在本机内存里，刷新后不保留，也不会上传。</span>
+                        <span class="desc">自由演奏或演奏模式点「● 录音」开始（默认干录音、可带一小节预备拍），停止后自动存入本机 Take 库：底部录音条可回放、下载、导出 MIDI，「列表」可重命名/加星/删除并显示占用。只保存在本机，不上传。</span>
                     </div>
-                    <b id="recSupportHint" style="font-size:12px;color:var(--accent-1);white-space:nowrap;">支持</b>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <button class="btn" id="recOpenTakes" type="button">Take 库</button>
+                        <b id="recSupportHint" style="font-size:12px;color:var(--accent-1);white-space:nowrap;">支持</b>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>录音含节拍器
+                        <span class="desc">开启后，节拍器与预备拍 click 会录进成品；默认关 = 干录音（只有琴声）。</span>
+                    </div>
+                    <button class="toggle" id="recMetroToggle" type="button" role="switch" aria-checked="false" aria-label="录音含节拍器"></button>
                 </div>
             </div>
 
@@ -4272,6 +4508,10 @@
         let clickGain = null;      // v4.23：预备拍 click / 节拍器共用出口（initAudio 建一次）
         let recDest = null;        // v4.23 F3：MediaStream 抽头（initAudio 建一次，analyser 的第二个输出）
         let recMime = '';          // v4.23 F3：选中的 mimeType（isTypeSupported 四级回退，init 时探测）
+        // —— v4.23 录音棚核心重构（R2 干录音路由）——
+        let recClickGate = null;   // 含节拍器开关的门：gain 0=干录音（默认），1=click 旁路进 recDest
+        let recClickGoesToMaster = false;   // 结构性记账：click 是否仍挂在 masterGain 下（重构后恒 false，e2e 断言）
+        let recPumpSink = null;    // 零增益沉底：只让采集节点被引擎泵动，输出恒静音
 
         function initAudio() {
             if (audioCtx) return;
@@ -4334,10 +4574,10 @@
 
             // v4.23 F3 录音棚：一次性抽头。analyser 是全站总混音出口，
             // 这里只加一个输出连接，不改变原链路声音；recorder 的输入全走这条
-            if (window.MediaRecorder) {
-                recDest = audioCtx.createMediaStreamDestination();
-                analyser.connect(recDest);
-            }
+            // （v4.23 录音棚核心重构：抽头无条件创建——WAV 采集不需要 MediaRecorder，
+            // 只要有 recDest 这个 MediaStream 出口即可被 Worklet/ScriptProcessor 读走）
+            recDest = audioCtx.createMediaStreamDestination();
+            analyser.connect(recDest);
 
             harmonyGain.connect(harmonyFilter);
             harmonyFilter.connect(analyser);
@@ -4347,11 +4587,22 @@
 
             backingGain.connect(analyser);
 
-            // v4.23 练习工具（预备拍 click / 节拍器）共用出口：
-            // 只接 masterGain（对齐 v4.16 参考音"只接 masterGain"先例，不直连 destination）
+            // v4.23 练习工具（预备拍 click / 节拍器）共用出口。
+            // v4.23 录音棚核心重构（R2 干录音路由）：click 只接 ctx.destination，
+            // 不再过 masterGain——masterGain 的下游就是录音抽头（analyser→recDest），
+            // click 一旦进 masterGain 就会混进录音。改直连后 click 天然不进录音；
+            // 副作用：click 音量不再随主音量滑杆（提示音恒定响度；参考音 refTone
+            // 仍走 masterGain 并保持受音量滑杆控制，v4.16 契约不动）。
             clickGain = audioCtx.createGain();
             clickGain.gain.value = 1;
-            clickGain.connect(masterGain);
+            clickGain.connect(audioCtx.destination);
+            recClickGoesToMaster = false;   // 结构性记账（上面 connect 的真实路由）
+            // 含节拍器开关的门（R2）：默认 0 = 干录音；开启时把 click 旁路进录音抽头。
+            // 门只连 recDest，不影响 click 的正常出声链路。
+            recClickGate = audioCtx.createGain();
+            recClickGate.gain.value = appSettings.recIncludeMetro ? 1 : 0;
+            clickGain.connect(recClickGate);
+            recClickGate.connect(recDest);
 
             reverbNode = wetGain;
             const visEl = document.getElementById('visualizer');
@@ -4471,22 +4722,40 @@
         }
 
         // ================================================================
-        // ========== v4.23 F3 录音棚：MediaRecorder + MIDI 记录 ===========
+        // ==== v4.23 录音棚核心重构：WAV 采集主路 + MediaRecorder 次选 ====
         // ================================================================
-        // 契约（spec §4 F3）：
+        // 契约（spec §4 F3 + 录音棚核心重构 R1–R4）：
         // 1. 抽头在 initAudio（recDest = analyser 的第二个输出），只加一个输出
-        //    连接，不占总线电平、不改变原链路声音；
-        // 2. 不接入 stopAll——录音不发声，切模式/开曲不中断录制（"先开录音
-        //    再点演奏"正是用法）；生命周期 = 用户停止 / 5 分钟自动停（toast）/
-        //    pagehide；页面刷新即失（内存 Blob，无持久化）；
-        // 3. MIDI 只记用户真实按键：钩子只挂指针（count===1）与键盘 keydown/
-        //    keyup 两条用户入口，自动弹奏/和弦垫/幽灵手/伴奏/试听都不经过
-        //    （录不到是设计如此）；上限 2000 事件；
-        // 4. MediaRecorder 缺失或容器全不支持 → 隐藏录音钮，其他功能不受影响。
+        //    连接，不占总线电平、不改变原链路声音；无条件创建（WAV 不需要
+        //    MediaRecorder）；
+        // 2. 干录音路由（R2）：click 只接 ctx.destination，不进 masterGain——
+        //    天然不进录音；「含节拍器」开关经 recClickGate 把 click 旁路进
+        //    recDest（默认 0 = 干录音）。开始录音前可插一小节预备拍
+        //    （复用 countInPlan；拍速取节拍器 BPM；仅当无进行中的演奏——
+        //    演奏模式自带曲子预备拍，不叠层）；预备拍阶段点停止 = 放弃本次；
+        // 3. 采集（R1）：WAV 为主——recDest → AudioWorklet（回退
+        //    ScriptProcessor 4096）收 Float32 分片 → 停止拼 AudioBuffer →
+        //    16-bit WAV Blob（编码器在 js/practice-tools.js，可单测）；
+        //    MediaRecorder webm/mp4 为次选容器（worklet+scriptproc 都不可用
+        //    才走），webm 停止后按墙钟时长补 Duration（patchWebmDuration）；
+        // 4. Take 库（R3）：停止即存 IndexedDB（luoyin-takes.v1，上限 20 条
+        //    提示、保存失败降级、首次成功后请求持久化），录音条可回放/下载/
+        //    导出 MIDI，「列表」可重命名/加星/删除并显示占用；
+        // 5. 电平表（R4）：音频回调只算 RMS/峰值写共享状态，rAF 只读状态写
+        //    样式（架构铁律：音频处理与渲染分离，回调里禁止触布局）；
+        // 6. 不接入 stopAll——录音不发声，切模式/开曲不中断录制；生命周期 =
+        //    用户停止 / 5 分钟自动停（toast）/ pagehide（pagehide 只停录，
+        //    不入库——卸载窗口里 IndexedDB 事务不可靠）；
+        // 7. MIDI 只记用户真实按键：钩子只挂指针（count===1）与键盘 keydown/
+        //    keyup 两条用户入口；预备拍阶段不记（take 从采集起点开始）；
+        //    上限 2000 事件；MediaRecorder 缺失且无 Worklet/ScriptProcessor
+        //    → 隐藏录音钮，其他功能不受影响。
         const REC_MAX_EVENTS = 2000;
         const REC_AUTO_STOP_MS = 5 * 60 * 1000;
+        const REC_CLIP_LAG = 750;              // R4：削波灯滞后 ms
+        const REC_CLIP_LEVEL = 0.999;          // 判削波的块峰值阈值
         let recorder = null;
-        let recChunks = [];
+        let recChunks = [];                    // media 次选路的 MediaRecorder 分片
         let recBlob = null;
         let recBlobUrl = '';
         let recNotes = [];              // {midi, on, off}，秒（audioCtx 时钟）
@@ -4494,6 +4763,25 @@
         let recAutoTimer = null;
         let recClockTimer = null;
         const recHeldMidi = new Map();  // noteId → 对应 recNotes 里未关的那条
+        // —— R1 采集状态 ——
+        let recCapturing = false;       // 采集进行中（WAV 与 media 两路共用）
+        let recMode = '';               // 'wav' | 'media'（采集中才非空）
+        let recGen = 0;                 // 代次令牌：每次 startRecording 自增；迟到回调发现过期即 no-op
+        let recPcmChunks = null;        // 当前代次的 Float32Array 分片表（worklet 消息只往这里收）
+        let recSampleRate = 0;
+        let recTap = null;              // 当前采集句柄 {kind, start, stop(cb)}
+        let tapReady = null;            // ensureRecTap 的缓存 promise（跨 take 复用同一节点）
+        let recWorkletUrl = '';
+        let recWallStart = 0;           // performance.now 起点（media 路墙钟时长）
+        // —— R2 预备拍状态 ——
+        let recCount = null;            // {start, plan, next, idx, raf}（lookahead 预排，可随时取消）
+        // —— R3 Take 库状态 ——
+        let takesDb = null;             // createTakesDb(window.indexedDB)
+        let currentTakeId = null;       // 库里的当前 take；保存失败为 null
+        let storagePersistAsked = false;
+        const listUrls = new Map();     // take.id → objectURL（列表懒建，重渲染时回收）
+        // —— R4 电平表状态（共享账本：音频回调写、rAF 读，两边不碰对方的职责）——
+        const recMeter = { rms: 0, peak: 0, hold: 0, holdUntil: 0, clipUntil: 0, raf: 0 };
 
         // isTypeSupported 四级回退：webm(opus) → webm → mp4 → ogg；全空返回 ''（降级隐藏钮）
         function pickRecMime() {
@@ -4518,15 +4806,242 @@
         }
 
         function syncRecUI() {
-            const recording = !!(recorder && recorder.state === 'recording');
-            const label = recording ? fmtClock(audioCtx ? audioCtx.currentTime - recStartClock : 0) : '录音';
+            const recording = recCapturing || !!(recorder && recorder.state === 'recording');
             ['recBtnFree', 'recBtnTutor'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 el.classList.toggle('recording', recording);
                 el.setAttribute('aria-pressed', recording ? 'true' : 'false');
-                const span = el.querySelector('span');
-                if (span) span.textContent = label;
+                if (!recCount) {   // 预备拍计数时数字由 recCountTick 写，这里不抢
+                    const span = el.querySelector('span');
+                    if (span) span.textContent = recording ? fmtClock(audioCtx ? audioCtx.currentTime - recStartClock : 0) : '录音';
+                }
+            });
+        }
+
+        // ---------- R4 电平表：共享账本 + rAF 渲染（音频/渲染分离铁律） ----------
+        // 音频回调（worklet process / onaudioprocess）只算块 RMS 与块峰值并写
+        // recMeter 共享对象——不碰 DOM、不读布局；rAF（recMeterDraw）只读状态、
+        // 只写样式，不触发布局。
+        function mergeMeter(rms, peak) {
+            if (!isFinite(rms) || rms < 0) rms = 0;
+            if (!isFinite(peak) || peak < 0) peak = 0;
+            recMeter.rms = recMeter.rms * 0.95 + rms * 0.05;   // 平均系数 0.95（规格）
+            if (peak > recMeter.peak) recMeter.peak = peak;
+            if (peak >= REC_CLIP_LEVEL) recMeter.clipUntil = performance.now() + REC_CLIP_LAG;
+        }
+
+        function computeBlockMeter(ch) {   // 零分配热循环（E013/性能纪律）
+            let sum = 0, peak = 0;
+            for (let i = 0; i < ch.length; i++) {
+                const v = ch[i];
+                const a = v < 0 ? -v : v;
+                sum += v * v;
+                if (a > peak) peak = a;
+            }
+            mergeMeter(Math.sqrt(sum / ch.length), peak);
+        }
+
+        function recMeterDraw() {
+            if (!recCapturing) { recMeter.raf = 0; return; }
+            recMeter.raf = requestAnimationFrame(recMeterDraw);
+            const now = performance.now();
+            // 峰值保持：新峰抬高并冻结 400ms，之后每帧线性回落（rAF 内衰减）
+            if (recMeter.peak >= recMeter.hold) {
+                recMeter.hold = recMeter.peak;
+                recMeter.holdUntil = now + 400;
+            } else if (now > recMeter.holdUntil) {
+                recMeter.hold = Math.max(recMeter.peak, recMeter.hold - 0.012);
+            }
+            recMeter.peak = 0;   // 本帧块峰值已消费，下帧等新数据
+            const fill = document.getElementById('recMeterFill');
+            const hold = document.getElementById('recMeterHold');
+            const clip = document.getElementById('recMeterClip');
+            // 显示增益 ×4：RMS 线性值偏小，直接显示几乎不可见
+            if (fill) fill.style.width = Math.min(1, recMeter.rms * 4) * 100 + '%';
+            if (hold) hold.style.left = Math.min(1, recMeter.hold * 4) * 100 + '%';
+            if (clip) clip.classList.toggle('on', now < recMeter.clipUntil);
+        }
+
+        function showRecMeter() {
+            recMeter.rms = 0; recMeter.peak = 0; recMeter.hold = 0; recMeter.holdUntil = 0; recMeter.clipUntil = 0;
+            const el = document.getElementById('recMeter');
+            if (el) el.hidden = false;
+            if (!recMeter.raf) recMeter.raf = requestAnimationFrame(recMeterDraw);
+        }
+
+        function hideRecMeter() {
+            if (recMeter.raf) { cancelAnimationFrame(recMeter.raf); recMeter.raf = 0; }
+            const el = document.getElementById('recMeter');
+            if (el) el.hidden = true;
+        }
+
+        // ---------- R1 采集通道：Worklet（首选）/ ScriptProcessor（回退） ----------
+        // AudioWorklet 处理器内联成 blob URL（零依赖单文件）；process() 里拷贝
+        // ch0（图形线程复用 quantum 缓冲，必须拷贝），攒到 8192 采样再 postMessage
+        //（transferable 零拷贝过桥）；电平统计每 8 块上报一次。
+        const REC_WORKLET_CODE = [
+            'class LuoyinRecTap extends AudioWorkletProcessor {',
+            '  constructor() {',
+            '    super();',
+            '    this.on = false;',
+            '    this.parts = [];',
+            '    this.pending = 0;',
+            '    this.meterCount = 0;',
+            '    this.port.onmessage = (e) => {',
+            '      const d = e.data || {};',
+            '      if (d.cmd === "start") { this.on = true; }',
+            '      else if (d.cmd === "stop") { this.on = false; this.flush(); this.port.postMessage({ type: "stopped" }); }',
+            '    };',
+            '  }',
+            '  flush() {',
+            '    if (this.pending > 0) {',
+            '      const out = new Float32Array(this.pending);',
+            '      let off = 0;',
+            '      for (let i = 0; i < this.parts.length; i++) { out.set(this.parts[i], off); off += this.parts[i].length; }',
+            '      this.parts.length = 0; this.pending = 0;',
+            '      this.port.postMessage({ type: "pcm", data: out }, [out.buffer]);',
+            '    }',
+            '  }',
+            '  process(inputs) {',
+            '    if (!this.on) return true;',
+            '    const ch = inputs[0] && inputs[0][0];',
+            '    if (ch && ch.length) {',
+            '      let sum = 0, peak = 0;',   // 电平统计（音频线程自己的账本，不碰 DOM）
+            '      for (let i = 0; i < ch.length; i++) { const v = ch[i]; const a = v < 0 ? -v : v; sum += v * v; if (a > peak) peak = a; }',
+            '      this.meterCount++;',
+            '      if (this.meterCount >= 8) { this.meterCount = 0; this.port.postMessage({ type: "meter", rms: Math.sqrt(sum / ch.length), peak: peak }); }',
+            '      const copy = new Float32Array(ch);',   // quantum 缓冲会被复用，必须拷贝
+            '      this.parts.push(copy);',
+            '      this.pending += copy.length;',
+            '      if (this.pending >= 8192) this.flush();',
+            '    }',
+            '    return true;',
+            '  }',
+            '}',
+            'registerProcessor("luoyin-rec-tap", LuoyinRecTap);'
+        ].join('\n');
+
+        function ensureRecPumpSink() {
+            if (recPumpSink) return recPumpSink;
+            recPumpSink = audioCtx.createGain();
+            recPumpSink.gain.value = 0;   // 零增益：仅为让采集节点被引擎泵动，输出恒静音
+            recPumpSink.connect(audioCtx.destination);
+            return recPumpSink;
+        }
+
+        function ensureRecTap() {
+            if (tapReady) return tapReady;
+            tapReady = new Promise(function (resolve, reject) {
+                if (!audioCtx || !recDest) { reject(new Error('音频引擎未就绪')); return; }
+                if (!(window.AudioWorkletNode && audioCtx.audioWorklet)) { reject(new Error('无 AudioWorklet')); return; }
+                if (!recWorkletUrl) {
+                    recWorkletUrl = URL.createObjectURL(new Blob([REC_WORKLET_CODE], { type: 'application/javascript' }));
+                }
+                audioCtx.audioWorklet.addModule(recWorkletUrl).then(function () {
+                    const sink = ensureRecPumpSink();
+                    // createMediaStreamDestination 的节点没有输出引脚（Chrome 实测
+                    // connect 抛 NotSupportedError），必须用它的 MediaStream 桥回图内：
+                    // MediaStreamSource → worklet → 零增益沉底（headless 实测
+                    // meter/pcm 消息与 0.5 峰值样本正常回流）。
+                    const srcNode = audioCtx.createMediaStreamSource(recDest.stream);
+                    const node = new AudioWorkletNode(audioCtx, 'luoyin-rec-tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+                    srcNode.connect(node);
+                    node.connect(sink);
+                    let finishCb = null;
+                    node.port.onmessage = function (e) {
+                        const m = e.data || {};
+                        if (m.type === 'pcm' && m.data && recPcmChunks) {
+                            recPcmChunks.push(m.data);   // transfer 来的独占副本，直接收
+                        } else if (m.type === 'meter') {
+                            mergeMeter(m.rms, m.peak);
+                        } else if (m.type === 'stopped' && finishCb) {
+                            const cb = finishCb;
+                            finishCb = null;
+                            cb();
+                        }
+                    };
+                    resolve({
+                        kind: 'worklet',
+                        start: function () { try { node.port.postMessage({ cmd: 'start' }); } catch (e) {} },
+                        stop: function (cb) {
+                            finishCb = cb || null;
+                            try { node.port.postMessage({ cmd: 'stop' }); } catch (e) { if (finishCb) { const f = finishCb; finishCb = null; f(); } }
+                        }
+                    });
+                }).catch(reject);
+            }).catch(function () {
+                // ScriptProcessor 回退（4096 采样/回）；缓冲由引擎复用，回调内必须拷贝。
+                // 尾部不足 4096 的残余在断开时丢弃（≤93ms，可接受并已在注释声明）。
+                if (!audioCtx || !recDest) throw new Error('音频引擎未就绪');
+                const sink = ensureRecPumpSink();
+                const srcNode = audioCtx.createMediaStreamSource(recDest.stream);
+                const sp = audioCtx.createScriptProcessor(4096, 1, 1);
+                sp.onaudioprocess = function (e) {
+                    if (!recCapturing) return;
+                    const ch = e.inputBuffer.getChannelData(0);
+                    if (ch && ch.length) {
+                        computeBlockMeter(ch);                    // 只写共享 meter 状态，不碰 DOM
+                        recPcmChunks.push(new Float32Array(ch));  // 必须拷贝（缓冲会复用）
+                    }
+                };
+                srcNode.connect(sp);
+                sp.connect(sink);
+                return {
+                    kind: 'scriptproc',
+                    start: function () {},
+                    stop: function (cb) {
+                        try { sp.onaudioprocess = null; } catch (e) {}
+                        try { sp.disconnect(); } catch (e) {}
+                        try { srcNode.disconnect(); } catch (e) {}
+                        if (cb) cb();
+                    }
+                };
+            });
+            return tapReady;
+        }
+
+        // ---------- R2 预备拍（录音版）：lookahead 预排，随时可取消 ----------
+        function recCountTick() {
+            if (!recCount) return;
+            recCount.raf = requestAnimationFrame(recCountTick);
+            if (!audioCtx) { cancelRecCountIn(); return; }
+            const now = audioCtx.currentTime;
+            while (recCount.next < now + 0.1 && recCount.idx < recCount.plan.beats) {
+                playClick(recCount.next, recCount.idx === 0);
+                recCount.idx++;
+                recCount.next += recCount.plan.clickStep;
+            }
+            const elapsed = now - recCount.start;
+            const idx = Math.max(0, Math.min(recCount.plan.beats - 1, Math.floor(elapsed / recCount.plan.clickStep)));
+            const label = recCount.plan.numerals[idx] || '1';
+            ['recBtnFree', 'recBtnTutor'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.add('counting');
+                    const span = el.querySelector('span');
+                    if (span) span.textContent = label;
+                }
+            });
+            if (elapsed >= recCount.plan.duration) {
+                cancelAnimationFrame(recCount.raf);
+                recCount.raf = 0;
+                recCount = null;
+                ['recBtnFree', 'recBtnTutor'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.remove('counting');
+                });
+                beginRecCapture();
+            }
+        }
+
+        function cancelRecCountIn() {
+            if (!recCount) return;
+            if (recCount.raf) { cancelAnimationFrame(recCount.raf); recCount.raf = 0; }
+            recCount = null;
+            ['recBtnFree', 'recBtnTutor'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('counting');
             });
         }
 
@@ -4534,78 +5049,190 @@
             initAudio();
             if (!audioCtx) { showToast('音频引擎未就绪，暂不能录音'); return; }
             if (audioCtx.state === 'suspended') audioCtx.resume();
-            if (!(window.MediaRecorder && recMime && recDest)) { showToast('当前浏览器不支持录音'); return; }
-            if (recorder && recorder.state === 'recording') return;
+            if (recCount || recCapturing || (recorder && recorder.state === 'recording')) return;
             stopRecPlayback();          // 换一段新录音前，收掉上一段的试听
+            recGen++;
             recChunks = [];
             recNotes = [];
             recHeldMidi.clear();
             recBlob = null;
-            recStartClock = audioCtx.currentTime;
-            try {
-                recorder = new MediaRecorder(recDest.stream, { mimeType: recMime });
-            } catch (e) {
-                recorder = null;
-                showToast('录音启动失败：' + (e && e.message ? e.message : '未知错误'));
-                return;
+            currentTakeId = null;
+            if (recBlobUrl) { try { URL.revokeObjectURL(recBlobUrl); } catch (e) {} recBlobUrl = ''; }
+            // 预备拍（R2，复用 countInPlan）：仅当设置开且当前无进行中的演奏——
+            // 演奏模式自带曲子预备拍，不叠层；拍速取节拍器 BPM（自由演奏无曲速，
+            // 节拍器设置就是参考拍速）。预热采集通道（失败在 beginRecCapture 兜底）。
+            const planFn = window.LuoyinPractice && window.LuoyinPractice.countInPlan;
+            if (appSettings.countIn && !play.active && planFn) {
+                const plan = planFn(60 / metro.bpm);
+                if (plan) {
+                    recCount = { start: audioCtx.currentTime + 0.12, plan: plan, next: 0, idx: 0, raf: 0 };
+                    recCount.next = recCount.start;
+                    ensureRecTap().catch(function () {});
+                    recCountTick();
+                    return;
+                }
             }
-            recorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
-            recorder.onerror = () => stopRecording(true);
-            recorder.start(1000);       // 1s 分片收 chunk
+            beginRecCapture();
+        }
+
+        function beginRecCapture() {
+            if (!audioCtx || !recDest) { failTake('音频引擎未就绪，暂不能录音'); return; }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (recCapturing) return;
+            recCapturing = true;
+            recStartClock = audioCtx.currentTime;
+            recWallStart = performance.now();
+            recPcmChunks = [];                 // 新代次的分片表（旧代次回调由 recGen 拦截）
+            ensureRecTap().then(function (tap) {
+                recTap = tap;
+                recMode = 'wav';
+                recSampleRate = audioCtx.sampleRate;
+                tap.start();
+                showRecMeter();
+                startRecTimers();
+                syncRecUI();
+            }).catch(function () {
+                // 次选容器：MediaRecorder webm/mp4（worklet+scriptproc 都不可用才走）
+                recCapturing = false;
+                if (!(window.MediaRecorder && recMime)) { failTake('当前浏览器不支持录音'); return; }
+                try {
+                    recorder = new MediaRecorder(recDest.stream, { mimeType: recMime });
+                } catch (e) {
+                    recorder = null;
+                    failTake('录音启动失败：' + (e && e.message ? e.message : '未知错误'));
+                    return;
+                }
+                recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size) recChunks.push(ev.data); };
+                recorder.onerror = () => stopRecording(true);
+                recorder.start(1000);          // 1s 分片收 chunk
+                recCapturing = true;
+                recMode = 'media';
+                startRecTimers();
+                syncRecUI();
+            });
+        }
+
+        function startRecTimers() {
             recAutoTimer = setTimeout(() => {
-                if (recorder && recorder.state === 'recording') {
+                if (recCapturing || (recorder && recorder.state === 'recording')) {
                     stopRecording();
                     showToast('录音已达 5 分钟上限，已自动停止');
                 }
             }, REC_AUTO_STOP_MS);
             recClockTimer = setInterval(syncRecUI, 500);   // 按钮上的 mm:ss 计时
+        }
+
+        function failTake(msg, fromError) {
+            recCapturing = false;
+            hideRecMeter();
+            recTap = null;
+            recMode = '';
+            if (!fromError) showToast(msg);
             syncRecUI();
         }
 
         function stopRecording(fromError) {
             if (recAutoTimer) { clearTimeout(recAutoTimer); recAutoTimer = null; }
             if (recClockTimer) { clearInterval(recClockTimer); recClockTimer = null; }
-            const rec = recorder;
-            if (!rec || rec.state === 'inactive') { syncRecUI(); return; }
+            cancelRecCountIn();   // 预备拍阶段点停止 = 放弃本次（未来 click ≤0.1s 内自然收尾）
+            if (recMeter.raf) { cancelAnimationFrame(recMeter.raf); recMeter.raf = 0; }
+            if (!recCapturing) { syncRecUI(); return; }
             // 还在响的音（off 缺失）：以当前音频时钟补上，导出才有完整 on/off 对
             const nowT = audioCtx ? audioCtx.currentTime : 0;
             recNotes.forEach(n => { if (n.off === null || n.off === undefined) n.off = nowT; });
-            rec.onstop = () => {
-                recBlob = recChunks.length ? new Blob(recChunks, { type: recMime || 'audio/webm' }) : null;
-                recChunks = [];
-                if (recBlobUrl) { try { URL.revokeObjectURL(recBlobUrl); } catch (e) {} }
-                recBlobUrl = (recBlob && recBlob.size) ? URL.createObjectURL(recBlob) : '';
-                openRecDock();
-                // v4.23 F5 补现：主流程「开录音→弹完整曲→曲终」结算时录音还在录，
-                // 成果卡的「⤓ 导出录音」当时拿不到成品而隐藏；这里在录音真正收工、
-                // recBlobUrl 就绪的一刻，若结果卡仍开着就把按钮补出来。
-                const doneCard = document.getElementById('tutorDone');
-                const exportBtn = document.getElementById('tutorExportRec');
-                if (exportBtn && doneCard && !doneCard.hidden) exportBtn.hidden = !recBlobUrl;
-            };
-            try {
-                rec.stop();
-            } catch (e) {
-                // stop 抛错（流已失效等）：按失败收尾，绝不给假录音
-                rec.onstop = null;
-                recBlob = null;
-                recChunks = [];
-                if (!fromError) showToast('录音失败，已放弃本次录音');
+            const gen = recGen;
+            if (recMode === 'media' && recorder && recorder.state !== 'inactive') {
+                recCapturing = false;
+                hideRecMeter();
+                recorder.onstop = () => {
+                    if (gen !== recGen) return;   // 迟到回调（用户已重开录音）：放弃
+                    finishMediaTake(fromError);
+                };
+                try {
+                    recorder.stop();
+                } catch (e) {
+                    // stop 抛错（流已失效等）：按失败收尾，绝不给假录音
+                    recorder.onstop = null;
+                    recChunks = [];
+                    failTake('录音失败，已放弃本次录音', fromError);
+                    return;
+                }
                 syncRecUI();
                 return;
             }
+            // WAV 主路：worklet 冲刷最后一批分片后收尾（scriptproc 直接收尾，
+            // 尾部 <4096 采样丢弃 ≤93ms）；代次令牌拦迟到回调。
+            const tap = recTap;
+            recCapturing = false;
+            hideRecMeter();
+            recTap = null;
+            if (tap) tap.stop(function () { if (gen !== recGen) return; finishWavTake(fromError); });
+            else finishWavTake(fromError);
             syncRecUI();
         }
 
+        function finishWavTake(fromError) {
+            const chunks = recPcmChunks;
+            recPcmChunks = null;
+            try {
+                if (!chunks || !chunks.length) { failTake('没有录到声音', fromError); return; }
+                let total = 0;
+                for (let i = 0; i < chunks.length; i++) total += chunks[i].length;
+                if (!total) { failTake('没有录到声音', fromError); return; }
+                const rate = recSampleRate || audioCtx.sampleRate;
+                const buf = audioCtx.createBuffer(1, total, rate);
+                const data = buf.getChannelData(0);
+                let off = 0;
+                for (let i = 0; i < chunks.length; i++) { data.set(chunks[i], off); off += chunks[i].length; }
+                const LP = window.LuoyinPractice;
+                const blob = LP && LP.wavToBlob ? LP.wavToBlob(buf) : null;
+                if (!blob || !blob.size) { failTake('WAV 编码失败', fromError); return; }
+                publishTake(blob, 'audio/wav', Math.round(total / rate * 1000));
+            } catch (e) {
+                failTake('录音失败：' + (e && e.message ? e.message : '未知错误'), fromError);
+            }
+        }
+
+        function finishMediaTake(fromError) {
+            try {
+                if (!recChunks.length) { failTake('没有录到声音', fromError); return; }
+                const mime = recMime || 'audio/webm';
+                const durationMs = Math.round(performance.now() - recWallStart);
+                recChunksToBlob(mime, durationMs, fromError);
+            } catch (e) {
+                failTake('录音失败：' + (e && e.message ? e.message : '未知错误'), fromError);
+            }
+        }
+
+        function recChunksToBlob(mime, durationMs, fromError) {
+            const raw = new Blob(recChunks, { type: mime });
+            recChunks = [];
+            if (!raw.size) { failTake('没有录到声音', fromError); return; }
+            // webm 停止后按墙钟时长补 Duration（R1；mp4/ogg 原样交出）
+            if (mime.indexOf('webm') < 0) {
+                publishTake(raw, mime, durationMs);
+                return;
+            }
+            raw.arrayBuffer().then(function (ab) {
+                const LP = window.LuoyinPractice;
+                let bytes = new Uint8Array(ab);
+                if (LP && LP.patchWebmDuration) bytes = LP.patchWebmDuration(bytes, durationMs);
+                publishTake(new Blob([bytes], { type: mime }), mime, durationMs);
+            }).catch(function () {
+                failTake('webm 时长补丁失败', fromError);
+            });
+        }
+
         function toggleRecording() {
-            if (recorder && recorder.state === 'recording') stopRecording();
+            if (recCount || recCapturing || (recorder && recorder.state === 'recording')) stopRecording();
             else startRecording();
         }
 
         // v4.23 F3：MIDI 记录钩子。只由指针（count===1）与键盘 keydown/keyup 两条
-        // 用户真实输入路径调用；ctx 为空直接跳过——不伪造 0 时刻（E013 同一原则）。
+        // 用户真实输入路径调用；以 recCapturing 守卫（预备拍计数阶段不记——take
+        // 从采集起点开始）；ctx 为空直接跳过——不伪造 0 时刻（E013 同一原则）。
         function recNoteOn(note, octave, noteId) {
-            if (!recorder || recorder.state !== 'recording' || !audioCtx) return;
+            if (!recCapturing || !audioCtx) return;
             if (recNotes.length >= REC_MAX_EVENTS) return;   // 上限 2000 事件：满了不再记
             const midi = Luoyin.noteToMidi(note, octave);
             if (midi === null) return;
@@ -4616,17 +5243,19 @@
 
         function recNoteOff(noteId) {
             if (!noteId) return;
-            if (!recorder || recorder.state !== 'recording') return;
+            if (!recCapturing) return;
             const item = recHeldMidi.get(noteId);
             if (!item) return;
             recHeldMidi.delete(noteId);
             item.off = audioCtx ? audioCtx.currentTime : item.on;
         }
 
-        // ---------- 录音条（复用 .audio-dock 视觉） ----------
-        function recExt() {
-            if (recMime.indexOf('mp4') >= 0) return 'm4a';   // audio/mp4 音频容器习惯用 .m4a
-            if (recMime.indexOf('ogg') >= 0) return 'ogg';
+        // ---------- 录音条（复用 .audio-dock 视觉）+ R3 Take 库 ----------
+        function recExt(mime) {
+            mime = mime || recMime;
+            if (mime.indexOf('wav') >= 0) return 'wav';
+            if (mime.indexOf('mp4') >= 0) return 'm4a';   // audio/mp4 音频容器习惯用 .m4a
+            if (mime.indexOf('ogg') >= 0) return 'ogg';
             return 'webm';
         }
 
@@ -4642,13 +5271,14 @@
             if (audio) { try { audio.pause(); } catch (e) {} }
         }
 
-        function openRecDock() {
+        function openRecDock(take) {
             const dock = document.getElementById('recDock');
             if (!dock) return;
             const name = document.getElementById('recDockName');
             const dl = document.getElementById('recDockDownload');
+            const dlProc = document.getElementById('recDockDlProcessed');
             const audio = document.getElementById('recAudio');
-            if (name) name.textContent = '落音录音';
+            if (name) name.textContent = (take && take.name) ? take.name : '落音录音';
             if (audio && recBlobUrl) {
                 audio.src = recBlobUrl;
                 audio.load();
@@ -4657,10 +5287,521 @@
                 dl.hidden = !recBlobUrl;
                 if (recBlobUrl) {
                     dl.href = recBlobUrl;
-                    dl.download = recFileName('落音-录音-', recExt());
+                    dl.download = recFileName('落音-录音-', recExt(take ? take.mime : ''));
                 }
             }
+            if (dlProc) dlProc.hidden = !recBlobUrl;   // 处理后出口与原始出口并存（二期）
+            if (take && take.id) waveAudioTakeId = take.id;   // 波形进度描画匹配依据
+            loadRecWave(take);                          // 二期：波形/trim 面板
             dock.hidden = false;
+        }
+
+        // ---------- R3 Take 库：渲染 / 重命名 / 加星 / 删除 / 占用 / 持久化 ----------
+        function ensureTakeUrl(take) {
+            let u = listUrls.get(take.id);
+            if (!u) {
+                u = URL.createObjectURL(take.blob);
+                listUrls.set(take.id, u);
+            }
+            return u;
+        }
+
+        function revokeListUrls() {
+            listUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+            listUrls.clear();
+        }
+
+        function takeRowDur(ms) {
+            return fmtClock(Math.max(0, Math.round((ms || 0) / 1000)));
+        }
+
+        function buildTakeRow(take) {
+            const li = document.createElement('li');
+            li.className = 'take-row';
+            li.dataset.id = take.id;
+            const star = document.createElement('button');
+            star.className = 'icon-btn take-star' + (take.starred ? ' starred' : '');
+            star.type = 'button';
+            star.setAttribute('aria-pressed', take.starred ? 'true' : 'false');
+            star.setAttribute('aria-label', '加星/取消加星');
+            star.textContent = take.starred ? '★' : '☆';
+            star.addEventListener('click', () => {
+                take.starred = !take.starred;
+                star.classList.toggle('starred', take.starred);
+                star.setAttribute('aria-pressed', take.starred ? 'true' : 'false');
+                star.textContent = take.starred ? '★' : '☆';
+                if (takesDb) takesDb.setStar(take.id, take.starred).catch(function () { renderTakesList(); });
+            });
+            const name = document.createElement('span');
+            name.className = 'take-name';
+            name.textContent = take.name || '未命名 Take';
+            name.title = '点击重命名';
+            name.addEventListener('click', () => {
+                if (name.querySelector('input')) return;
+                const input = document.createElement('input');
+                input.className = 'take-rename';
+                input.maxLength = 40;
+                input.value = take.name || '';
+                name.textContent = '';
+                name.appendChild(input);
+                input.focus();
+                input.select();
+                const commit = () => {
+                    const v = (input.value || '').trim() || take.name || '未命名 Take';
+                    take.name = v;
+                    name.textContent = v;
+                    if (take.id === currentTakeId) {
+                        const nameEl = document.getElementById('recDockName');
+                        if (nameEl) nameEl.textContent = v;
+                    }
+                    if (takesDb) takesDb.rename(take.id, v).catch(function () {});
+                };
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+                    else if (e.key === 'Escape') { input.value = take.name || ''; input.blur(); }
+                });
+                input.addEventListener('blur', commit);
+            });
+            const dur = document.createElement('span');
+            dur.className = 'take-dur';
+            dur.textContent = takeRowDur(take.durationMs);
+            const play = document.createElement('button');
+            play.className = 'icon-btn take-play';
+            play.type = 'button';
+            play.textContent = '▶';
+            play.setAttribute('aria-label', '回放这条 Take');
+            play.addEventListener('click', () => {
+                stopRecPlayback();
+                const audio = document.getElementById('recAudio');
+                if (!audio) return;
+                audio.src = ensureTakeUrl(take);
+                audio.load();
+                audio.play().catch(function () {});
+                waveAudioTakeId = take.id;   // 波形进度描画按播放中的 take 匹配（二期）
+                const dockPlay = document.getElementById('recDockPlay');
+                if (dockPlay) dockPlay.textContent = '❚❚';
+            });
+            const dl = document.createElement('a');
+            dl.className = 'icon-btn take-dl';
+            dl.textContent = '下载';
+            dl.href = ensureTakeUrl(take);
+            dl.download = (take.name || 'take').replace(/[\\/:*?"<>|]/g, '-') + '.' + recExt(take.mime);
+            const del = document.createElement('button');
+            del.className = 'icon-btn take-del';
+            del.type = 'button';
+            del.textContent = '删';
+            del.setAttribute('aria-label', '删除这条 Take');
+            del.addEventListener('click', () => {
+                if (take.id === currentTakeId) {
+                    currentTakeId = null;
+                    recBlob = null;
+                    recNotes = [];
+                    recHeldMidi.clear();
+                    if (recBlobUrl) { try { URL.revokeObjectURL(recBlobUrl); } catch (e) {} }
+                    recBlobUrl = '';
+                    stopRecPlayback();
+                    const audioEl = document.getElementById('recAudio');
+                    if (audioEl) audioEl.removeAttribute('src');
+                    hideRecWave();            // 二期：当前 take 删除时收起波形面板
+                    waveAudioTakeId = null;
+                }
+                if (takesDb) {
+                    takesDb.delete(take.id).catch(function () {}).then(function () {
+                        renderTakesList();
+                        updateTakesUsage();
+                    });
+                } else {
+                    renderTakesList();
+                }
+                showToast('已删除 ' + (take.name || 'Take'));
+            });
+            li.appendChild(star);
+            li.appendChild(name);
+            li.appendChild(dur);
+            li.appendChild(play);
+            li.appendChild(dl);
+            li.appendChild(del);
+            return li;
+        }
+
+        function renderTakesList() {
+            const listEl = document.getElementById('takesList');
+            if (!listEl) return Promise.resolve();
+            revokeListUrls();
+            listEl.textContent = '';
+            if (!takesDb || !window.LuoyinPractice) return Promise.resolve();
+            return takesDb.list().then(function (rows) {
+                rows.sort(function (a, b) {
+                    if (!!b.starred !== !!a.starred) return a.starred ? -1 : 1;   // 加星优先
+                    return (b.createdAt || 0) - (a.createdAt || 0);              // 新的在前
+                });
+                if (!rows.length) {
+                    const empty = document.createElement('li');
+                    empty.className = 'take-empty';
+                    empty.textContent = '还没有保存的录音';
+                    listEl.appendChild(empty);
+                    return;
+                }
+                const max = window.LuoyinPractice.TAKES_MAX || 20;
+                for (let i = 0; i < rows.length && i < max; i++) listEl.appendChild(buildTakeRow(rows[i]));
+            }).catch(function (e) {
+                const empty = document.createElement('li');
+                empty.className = 'take-empty';
+                empty.textContent = 'Take 库不可用：' + ((e && e.message) || '未知错误');
+                listEl.appendChild(empty);
+            });
+        }
+
+        function updateTakesUsage() {
+            const el = document.getElementById('takesUsage');
+            if (!el) return;
+            if (!navigator.storage || !navigator.storage.estimate) {
+                el.textContent = '浏览器不支持占用统计';
+                return;
+            }
+            navigator.storage.estimate().then(function (est) {
+                const LP = window.LuoyinPractice;
+                el.textContent = '本机总占用约 ' + (LP ? LP.fmtBytes(est.usage || 0) : (est.usage || 0) + 'B');
+            }).catch(function () {
+                el.textContent = '占用统计不可用';
+            });
+        }
+
+        // 首次成功保存后请求持久化（浏览器可拒绝；失败静默——只是降低被清概率）
+        function tryStoragePersistOnce() {
+            if (storagePersistAsked || !navigator.storage || !navigator.storage.persist) return;
+            storagePersistAsked = true;
+            try {
+                const p = navigator.storage.persist();
+                if (p && typeof p.catch === 'function') p.catch(function () {});
+            } catch (e) {}
+        }
+
+        function saveTake(take) {
+            if (!takesDb || !window.LuoyinPractice) { renderTakesList(); return; }
+            takesDb.list().then(function (rows) {
+                take.name = 'Take ' + window.LuoyinPractice.nextTakeNumber(rows) + ' · ' +
+                    window.LuoyinPractice.takeClock(take.createdAt);
+                if (rows.length >= window.LuoyinPractice.TAKES_MAX) {
+                    showToast('Take 库已有 ' + rows.length + ' 条（上限 ' + window.LuoyinPractice.TAKES_MAX + '），建议删掉旧录音再录');
+                }
+                return takesDb.put(take);
+            }).then(function () {
+                tryStoragePersistOnce();
+                openRecDock(take);       // 名字就绪后刷新录音条标题/下载名
+                renderTakesList();
+                updateTakesUsage();
+            }).catch(function (e) {
+                currentTakeId = null;    // 保存失败：不入库（试听/下载仍可用，E013 不假装存好）
+                const msg = (e && e.message) ? e.message : String(e);
+                if ((e && e.name === 'QuotaExceededError') || /quota/i.test(msg)) {
+                    showToast('本机存储空间不足：请删掉旧录音再录（本次录音仍可试听/下载）');
+                } else {
+                    showToast('录音已生成，但保存 Take 库失败：' + msg);
+                }
+                renderTakesList();
+                updateTakesUsage();
+            });
+        }
+
+        function publishTake(blob, mime, durationMs) {
+            recBlob = blob;
+            recMode = recMode || 'wav';
+            if (recBlobUrl) { try { URL.revokeObjectURL(recBlobUrl); } catch (e) {} }
+            recBlobUrl = (blob && blob.size) ? URL.createObjectURL(blob) : '';
+            const take = {
+                id: 't' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0'),
+                name: '', createdAt: Date.now(), durationMs: durationMs, mime: mime, blob: blob, starred: false
+            };
+            currentTakeId = take.id;
+            openRecDock(take);           // 先打开（名字在 saveTake 里就绪后刷新）
+            // v4.23 F5 补现：主流程「开录音→弹完整曲→曲终」结算时录音还在录，
+            // 成果卡的「⤓ 导出录音」当时拿不到成品而隐藏；这里在录音真正收工、
+            // recBlobUrl 就绪的一刻，若结果卡仍开着就把按钮补出来。
+            const doneCard = document.getElementById('tutorDone');
+            const exportBtn = document.getElementById('tutorExportRec');
+            if (exportBtn && doneCard && !doneCard.hidden) exportBtn.hidden = !recBlobUrl;
+            saveTake(take);
+        }
+
+        // ================================================================
+        // ==== 二期：波形 / trim / 导出处理（processTakeAudio 纯函数链）====
+        // ================================================================
+        // 1. 波形：openRecDock(take) → decodeAudioData → computePeaks(每像素桶
+        //    min/max) → canvas 绘制；点击 seek（offsetX/width×duration）；
+        //    播放进度由 rAF 叠加描画（音频计算与 rAF 渲染分离铁律不变）。
+        // 2. trim：两个把手（regions 模型——区间外变暗），拖动 + 键盘 ←/→
+        //    ±10ms；「应用裁剪」= sliceBuffer 按区间切 AudioBuffer → 覆盖保存。
+        // 3. 双出口：WAV(处理后) = detectSilenceBounds(-40dBFS/50ms窗/滞回) +
+        //    峰值归一化(-1dBFS) + 淡入淡出(50–500ms) 后重编 WAV；「原始」=
+        //    take.blob 原样下载；「导出 MIDI」沿用 smfEncode。
+        // 4. canvas 不认 CSS 变量，颜色写 token 同值（--gold #f5af19 /
+        //    --gold-hi #ffd77a / 暗罩 rgba 黑），与 rec-studio-v424 块一致。
+
+        const WAVE_H = 48;
+        let recWaveState = null;     // {takeId, blob, buffer, peaks, buckets, w, dpr, durSec, trimStart, trimEnd, canvas, ctx2d, raf}
+        let waveAudioTakeId = null;  // recAudio 当前装载的 take id（进度描画的匹配依据）
+        let waveDrag = null;         // 'l' | 'r' | null
+
+        function decodeTakeBlob(blob) {
+            initAudio();
+            if (!audioCtx) return Promise.reject(new Error('音频引擎未就绪'));
+            return blob.arrayBuffer().then(function (ab) {
+                return audioCtx.decodeAudioData(ab);
+            });
+        }
+
+        function hideRecWave() {
+            const st = recWaveState;
+            recWaveState = null;
+            if (st && st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
+            const row = document.getElementById('recWaveRow');
+            if (row) row.hidden = true;
+        }
+
+        function fmtWaveSec(sec) {
+            return (Math.round(sec * 100) / 100).toFixed(2);
+        }
+
+        function syncWaveHandles() {
+            const st = recWaveState;
+            if (!st) return;
+            const hl = document.getElementById('recWaveHandleL');
+            const hr = document.getElementById('recWaveHandleR');
+            // 把手 10px 宽，中心对齐边界：calc(P% - 5px)（100% 处不超出 wrap 右缘）
+            if (hl) {
+                hl.hidden = false;
+                hl.dataset.side = 'l';
+                hl.style.left = 'calc(' + (st.trimStart / st.durSec * 100) + '% - 5px)';
+            }
+            if (hr) {
+                hr.hidden = false;
+                hr.dataset.side = 'r';
+                hr.style.left = 'calc(' + (st.trimEnd / st.durSec * 100) + '% - 5px)';
+            }
+        }
+
+        function syncWaveTrimInfo() {
+            const st = recWaveState;
+            if (!st) return;
+            const el = document.getElementById('recWaveTrimInfo');
+            if (!el) return;
+            const full = (st.trimStart <= 0.001 && st.trimEnd >= st.durSec - 0.001);
+            el.textContent = full
+                ? '未裁剪（全长 ' + fmtWaveSec(st.durSec) + 's，拖两端把手或 ←/→ 微调）'
+                : '裁剪 ' + fmtWaveSec(st.trimStart) + '–' + fmtWaveSec(st.trimEnd) +
+                  's（应用后 ≈' + fmtWaveSec(st.trimEnd - st.trimStart) + 's）';
+            const applyBtn = document.getElementById('recWaveTrimApply');
+            if (applyBtn) applyBtn.disabled = full;
+        }
+
+        function drawRecWave() {
+            const st = recWaveState;
+            if (!st || !st.ctx2d) return;
+            const ctx = st.ctx2d;
+            const w = st.w, h = WAVE_H * st.dpr;
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = 'rgba(0,0,0,0.30)';   // 背景（与 .wave-canvas-wrap 底色一致）
+            ctx.fillRect(0, 0, w, h);
+            // 波形柱（每像素桶 min/max；热循环零分配，坐标计算不建数组）
+            ctx.fillStyle = '#f5af19';            // = var(--gold)
+            const mid = h / 2;
+            const amp = h / 2 * 0.94;
+            const px = st.peaks;
+            for (let x = 0; x < st.buckets; x++) {
+                const p = px[x];
+                if (p.max < p.min) continue;      // 空桶
+                const y0 = mid - p.max * amp;
+                const y1 = mid - p.min * amp;
+                ctx.fillRect(x, y0, 1, Math.max(1, y1 - y0));
+            }
+            // trim 区间外暗罩（regions 交互模型）
+            const cutL = st.trimStart / st.durSec * w;
+            const cutR = st.trimEnd / st.durSec * w;
+            ctx.fillStyle = 'rgba(10,9,8,0.62)';
+            if (cutL > 0) ctx.fillRect(0, 0, cutL, h);
+            if (cutR < w) ctx.fillRect(cutR, 0, w - cutR, h);
+            // 播放进度叠加（仅当 recAudio 装的是当前波形对应的 take）
+            const audio = document.getElementById('recAudio');
+            if (audio && waveAudioTakeId === st.takeId && st.durSec > 0) {
+                const prog = Math.max(0, Math.min(1, (audio.currentTime || 0) / st.durSec));
+                ctx.fillStyle = '#ffd77a';        // = var(--gold-hi)
+                ctx.fillRect(Math.round(prog * w), 0, 1, h);
+            }
+        }
+
+        function recWaveTick() {
+            const st = recWaveState;
+            if (!st) return;
+            st.raf = requestAnimationFrame(recWaveTick);
+            drawRecWave();
+        }
+
+        function ensureWaveRaf() {
+            const st = recWaveState;
+            if (st && !st.raf) st.raf = requestAnimationFrame(recWaveTick);
+        }
+
+        function loadRecWave(take) {
+            const row = document.getElementById('recWaveRow');
+            const wrap = document.getElementById('recWaveWrap');
+            if (!row || !wrap) return;
+            if (!take || !take.blob) { row.hidden = true; return; }
+            // 同一 take 同一 blob 已在解码态：跳过重复 decode（openRecDock 每次
+            // 保存/重命名都会再调一次）
+            if (recWaveState && recWaveState.takeId === take.id && recWaveState.blob === take.blob) return;
+            const gen = (loadRecWave._gen = (loadRecWave._gen || 0) + 1);
+            hideRecWave();
+            recWaveState = null;
+            row.hidden = false;
+            const info = document.getElementById('recWaveTrimInfo');
+            if (info) info.textContent = '解析波形中…';
+            const applyBtn = document.getElementById('recWaveTrimApply');
+            if (applyBtn) applyBtn.disabled = true;
+            const canvas = document.getElementById('recWave');
+            const dpr = Math.max(1, window.devicePixelRatio || 1);
+            const cssW = Math.max(120, wrap.clientWidth || 360);
+            if (canvas) {
+                canvas.width = Math.round(cssW * dpr);
+                canvas.height = Math.round(WAVE_H * dpr);
+            }
+            decodeTakeBlob(take.blob).then(function (buf) {
+                if (gen !== loadRecWave._gen) return;   // 已切到别的 take：丢弃
+                const LP = window.LuoyinPractice;
+                if (!LP || !LP.computePeaks || !canvas) {
+                    if (info) info.textContent = '波形组件不可用（下载仍可用）';
+                    return;
+                }
+                const buckets = Math.max(1, Math.round(cssW));
+                const chans = [];
+                for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+                const peaks = LP.computePeaks(chans, buckets);
+                if (!peaks) {
+                    if (info) info.textContent = '波形计算失败（下载仍可用）';
+                    return;
+                }
+                const durSec = buf.duration || (buf.length / buf.sampleRate);
+                recWaveState = {
+                    takeId: take.id, blob: take.blob, buffer: buf,
+                    peaks: peaks, buckets: buckets,
+                    w: Math.round(cssW * dpr), dpr: dpr,
+                    durSec: durSec, trimStart: 0, trimEnd: durSec,
+                    canvas: canvas,
+                    ctx2d: canvas.getContext('2d'),
+                    raf: 0
+                };
+                if (!recWaveState.ctx2d) {
+                    recWaveState = null;
+                    if (info) info.textContent = '波形画布不可用（下载仍可用）';
+                    return;
+                }
+                syncWaveHandles();
+                syncWaveTrimInfo();
+                ensureWaveRaf();
+            }).catch(function () {
+                if (gen !== loadRecWave._gen) return;
+                if (info) info.textContent = '无法解析波形（下载仍可用）';
+            });
+        }
+
+        function seekRecWave(e) {
+            const st = recWaveState;
+            const wrap = document.getElementById('recWaveWrap');
+            const audio = document.getElementById('recAudio');
+            if (!st || !wrap || !audio || waveAudioTakeId !== st.takeId) return;
+            const rect = wrap.getBoundingClientRect();
+            if (!rect.width) return;
+            const sec = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * st.durSec;
+            try { audio.currentTime = sec; } catch (err) {}
+        }
+
+        function setWaveTrim(side, sec) {
+            const st = recWaveState;
+            if (!st) return;
+            const MIN_LEN = 0.05;   // 最小可裁区间 50ms
+            sec = Math.max(0, Math.min(st.durSec, sec));
+            if (side === 'l') st.trimStart = Math.min(sec, st.trimEnd - MIN_LEN);
+            else st.trimEnd = Math.max(sec, st.trimStart + MIN_LEN);
+            st.trimStart = Math.max(0, st.trimStart);
+            st.trimEnd = Math.min(st.durSec, st.trimEnd);
+            syncWaveHandles();
+            syncWaveTrimInfo();
+        }
+
+        function applyRecTrim() {
+            const st = recWaveState;
+            if (!st || !st.buffer) { showToast('波形尚未就绪'); return; }
+            const LP = window.LuoyinPractice;
+            if (!LP || !LP.sliceBuffer || !LP.wavToBlob) { showToast('裁剪组件未加载'); return; }
+            if (st.trimEnd - st.trimStart < 0.05) { showToast('裁剪区间太短（至少 50ms）'); return; }
+            if (st.trimStart <= 0.001 && st.trimEnd >= st.durSec - 0.001) { showToast('区间已是全长，无需裁剪'); return; }
+            const sliced = LP.sliceBuffer(st.buffer, st.trimStart * st.buffer.sampleRate, st.trimEnd * st.buffer.sampleRate);
+            const blob = sliced ? LP.wavToBlob(sliced) : null;
+            if (!blob || !blob.size) { showToast('裁剪失败：区间无法编码'); return; }
+            const newDur = Math.round((st.trimEnd - st.trimStart) * 1000);
+            // 覆盖保存当前 take（blob/durationMs 更新；mime 统一为 wav）
+            const finish = function (rec) {
+                if (rec) {
+                    rec.blob = blob;
+                    rec.durationMs = newDur;
+                    rec.mime = 'audio/wav';
+                    if (takesDb) takesDb.put(rec).catch(function () { showToast('裁剪已应用到本地视图，但保存 Take 库失败'); });
+                }
+                recBlob = blob;
+                if (recBlobUrl) { try { URL.revokeObjectURL(recBlobUrl); } catch (e) {} }
+                recBlobUrl = URL.createObjectURL(blob);
+                const audio = document.getElementById('recAudio');
+                if (audio) { audio.src = recBlobUrl; audio.load(); }
+                const t = { id: st.takeId, name: (document.getElementById('recDockName') || {}).textContent || '', blob: blob, durationMs: newDur, mime: 'audio/wav' };
+                openRecDock(t);        // 跳过同 blob 重复解码；这里 blob 已换，会重新 decode
+                renderTakesList();
+                updateTakesUsage();
+                showToast('已裁剪并覆盖保存（原始录音未保留）');
+            };
+            if (takesDb && currentTakeId === st.takeId) {
+                takesDb.get(st.takeId).then(finish).catch(function () { finish(null); });
+            } else {
+                finish(null);
+            }
+        }
+
+        // 「下载 WAV（处理后）」：静音裁 + 峰值归一化(-1dBFS) + 淡入淡出 → 16-bit WAV
+        function downloadProcessedWav() {
+            const LP = window.LuoyinPractice;
+            if (!LP || !LP.processTakeAudio || !LP.wavEncode) { showToast('导出处理组件未加载'); return; }
+            const take = currentTakeId ? null : null;
+            const st = recWaveState;
+            const blob = (st && st.blob) ? st.blob : recBlob;
+            if (!blob) { showToast('没有可处理的录音'); return; }
+            const decodeReady = (st && st.buffer && st.blob === blob)
+                ? Promise.resolve(st.buffer)
+                : decodeTakeBlob(blob);
+            const btn = document.getElementById('recDockDlProcessed');
+            if (btn) btn.style.opacity = '0.5';
+            decodeReady.then(function (buf) {
+                const proc = LP.processTakeAudio(buf, {});
+                if (!proc) { showToast('处理后无有效音频（可能整段静音）'); return; }
+                // 手工重编 WAV（鸭子 buffer + wavEncode，与纯函数单测同一条路径）
+                const duck = {
+                    sampleRate: proc.sampleRate,
+                    numberOfChannels: proc.channels.length,
+                    getChannelData: function (i) { return proc.channels[i]; }
+                };
+                const bytes = LP.wavEncode(duck);
+                if (!bytes) { showToast('WAV 编码失败'); return; }
+                if (typeof Blob === 'undefined') { showToast('当前环境不支持下载'); return; }
+                const out = new Blob([bytes], { type: 'audio/wav' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(out);
+                a.download = recFileName('落音-录音-处理-', 'wav');
+                a.click();
+                setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 2000);
+            }).catch(function () {
+                showToast('音频解析失败，无法处理');
+            }).then(function () {
+                if (btn) btn.style.opacity = '';
+            });
+            void take;
         }
 
         function exportRecMidi() {
@@ -4709,6 +5850,65 @@
             }
             const midiBtn = document.getElementById('recDockMidi');
             if (midiBtn) midiBtn.addEventListener('click', exportRecMidi);
+            // 二期三键之一：「WAV(处理后)」导出处理链（静音裁+归一化+fade）
+            const procBtn = document.getElementById('recDockDlProcessed');
+            if (procBtn) procBtn.addEventListener('click', downloadProcessedWav);
+            // 二期波形：seek 点击 + trim 应用 + 把手（拖动 + 键盘 ±10ms）
+            const wrap = document.getElementById('recWaveWrap');
+            if (wrap) wrap.addEventListener('click', function (e) {
+                if (e.target && e.target.classList && e.target.classList.contains('wave-handle')) return;
+                seekRecWave(e);
+            });
+            const applyBtn = document.getElementById('recWaveTrimApply');
+            if (applyBtn) applyBtn.addEventListener('click', applyRecTrim);
+            ['recWaveHandleL', 'recWaveHandleR'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const side = id === 'recWaveHandleL' ? 'l' : 'r';
+                el.addEventListener('pointerdown', function (e) {
+                    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+                    waveDrag = side;
+                    e.preventDefault();
+                });
+                el.addEventListener('pointermove', function (e) {
+                    if (waveDrag !== side) return;
+                    const st = recWaveState;
+                    const w = document.getElementById('recWaveWrap');
+                    if (!st || !w) return;
+                    const rect = w.getBoundingClientRect();
+                    if (!rect.width) return;
+                    setWaveTrim(side, (e.clientX - rect.left) / rect.width * st.durSec);
+                    e.preventDefault();
+                });
+                const endDrag = function (e) {
+                    if (waveDrag !== side) return;
+                    waveDrag = null;
+                    try { el.releasePointerCapture(e.pointerId); } catch (err) {}
+                };
+                el.addEventListener('pointerup', endDrag);
+                el.addEventListener('pointercancel', endDrag);
+                // 键盘 ±10ms 微调（把手可聚焦；箭头键阻断页面滚动）
+                el.addEventListener('keydown', function (e) {
+                    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                    const st = recWaveState;
+                    if (!st) return;
+                    setWaveTrim(side, (side === 'l' ? st.trimStart : st.trimEnd) + (e.key === 'ArrowLeft' ? -0.01 : 0.01));
+                    e.preventDefault();
+                });
+            });
+            // 「列表」开关：展开/收起 Take 库面板（收起时也保留渲染结果）
+            const listBtn = document.getElementById('recDockList');
+            if (listBtn) {
+                listBtn.addEventListener('click', () => {
+                    const panel = document.getElementById('takesPanel');
+                    if (!panel) return;
+                    const show = panel.hidden;
+                    panel.hidden = !show;
+                    listBtn.setAttribute('aria-expanded', show ? 'true' : 'false');
+                    if (show) { renderTakesList(); updateTakesUsage(); }
+                });
+            }
+            // 丢弃 = 删掉当前 take（已入库则同时从库里删除）
             const discardBtn = document.getElementById('recDockDiscard');
             if (discardBtn) {
                 discardBtn.addEventListener('click', () => {
@@ -4721,13 +5921,29 @@
                     const audioEl = document.getElementById('recAudio');
                     if (audioEl) audioEl.removeAttribute('src');
                     dock.hidden = true;
+                    hideRecWave();                       // 二期：收起波形面板与绘制循环
+                    waveAudioTakeId = null;
+                    if (currentTakeId && takesDb) {
+                        const delId = currentTakeId;
+                        currentTakeId = null;
+                        takesDb.delete(delId).catch(function () {}).then(function () {
+                            renderTakesList();
+                            updateTakesUsage();
+                        });
+                    }
+                    currentTakeId = null;
                 });
             }
+            const refreshBtn = document.getElementById('takesRefresh');
+            if (refreshBtn) refreshBtn.addEventListener('click', updateTakesUsage);
         }
 
-        // v4.23 F3 初始化：能力探测（MediaRecorder 缺失或容器全不支持 → 隐藏录音钮）+ 接线
+        // v4.23 录音棚核心重构初始化：能力探测（WAV 主路 Worklet/ScriptProcessor 优先，
+        // MediaRecorder webm/mp4 次选；两条路径全无 → 隐藏录音钮）+ 接线
         recMime = pickRecMime();
-        if (!(window.MediaRecorder && recMime)) {
+        const recWavOk = (typeof AudioWorkletNode !== 'undefined') || !!window.ScriptProcessorNode ||
+            !!(window.AudioContext && window.AudioContext.prototype && window.AudioContext.prototype.createScriptProcessor);
+        if (!(recWavOk || (window.MediaRecorder && recMime))) {
             recHideButtons();
             const hint = document.getElementById('recSupportHint');
             if (hint) hint.textContent = '不支持';
@@ -4737,15 +5953,64 @@
             const recBtnTutor = document.getElementById('recBtnTutor');
             if (recBtnTutor) recBtnTutor.addEventListener('click', toggleRecording);
             wireRecDock();
+            // R3：Take 库句柄（注入全局 indexedDB；不可用时 saveTake 按「保存失败」降级）
+            takesDb = (window.LuoyinPractice && window.LuoyinPractice.createTakesDb)
+                ? window.LuoyinPractice.createTakesDb(window.indexedDB || null) : null;
+            // R2：含节拍器开关（设置弹层「我的录音」分区）
+            const metroToggle = document.getElementById('recMetroToggle');
+            if (metroToggle) metroToggle.addEventListener('click', () => setRecIncludeMetro(!appSettings.recIncludeMetro));
+            setRecIncludeMetro(!!appSettings.recIncludeMetro);
+            // 设置弹层「Take 库」入口：不录音也能翻历史
+            const openBtn = document.getElementById('recOpenTakes');
+            if (openBtn) {
+                openBtn.addEventListener('click', () => {
+                    const dock = document.getElementById('recDock');
+                    const panel = document.getElementById('takesPanel');
+                    const listBtn = document.getElementById('recDockList');
+                    if (!dock || !panel || !takesDb) { showToast('Take 库不可用'); return; }
+                    takesDb.list().then(function (rows) {
+                        if (!rows || !rows.length) { showToast('还没有保存的录音'); return; }
+                        dock.hidden = false;
+                        panel.hidden = false;
+                        if (listBtn) listBtn.setAttribute('aria-expanded', 'true');
+                        renderTakesList();
+                        updateTakesUsage();
+                    }).catch(function () { showToast('Take 库不可用'); });
+                });
+            }
             syncRecUI();
         }
 
-        // pagehide 停止（页面卸载前收尾；不弹 dock——页面正在消失）
+        // R2：含节拍器开关（干录音默认关）。同步设置持久化 + 音频门（initAudio 前
+        // 只写设置与 UI；recClickGate 在 initAudio 建，门值由开关在下次 initAudio 时
+        // 按最新设置写入，开关点击时若门已存在则实时生效）。
+        function setRecIncludeMetro(on) {
+            on = !!on;
+            appSettings.recIncludeMetro = on;
+            Luoyin.saveSettings({ recIncludeMetro: on });
+            if (recClickGate) recClickGate.gain.value = on ? 1 : 0;
+            const t = document.getElementById('recMetroToggle');
+            if (t) {
+                t.classList.toggle('on', on);
+                t.setAttribute('aria-checked', on ? 'true' : 'false');
+            }
+        }
+
+        // pagehide 停止（页面卸载前收尾；不弹 dock——页面正在消失）。
+        // 只停录不入库：卸载窗口里 IndexedDB 事务不可靠（契约第 6 条）。
         window.addEventListener('pagehide', () => {
-            if (recorder && recorder.state === 'recording') {
-                if (recAutoTimer) { clearTimeout(recAutoTimer); recAutoTimer = null; }
-                if (recClockTimer) { clearInterval(recClockTimer); recClockTimer = null; }
-                try { recorder.stop(); } catch (e) {}
+            cancelRecCountIn();
+            if (recAutoTimer) { clearTimeout(recAutoTimer); recAutoTimer = null; }
+            if (recClockTimer) { clearInterval(recClockTimer); recClockTimer = null; }
+            if (recCapturing) {
+                recCapturing = false;
+                hideRecMeter();
+                if (recMode === 'media' && recorder && recorder.state !== 'inactive') {
+                    try { recorder.stop(); } catch (e) {}
+                } else if (recTap) {
+                    try { recTap.stop(function () {}); } catch (e) {}
+                }
+                recMode = '';
             }
         });
 
@@ -8248,7 +9513,19 @@
                             .map(e => ({ note: e.note, octave: e.octave, time: e.time, dur: e.dur }))
                     } : null,
                     lastResult: lastResult,
-                    settings: JSON.parse(JSON.stringify(appSettings))
+                    settings: JSON.parse(JSON.stringify(appSettings)),
+                    // v4.23 录音棚核心重构：干录音路由与采集状态（e2e 断言用）
+                    recRoute: {
+                        includeMetro: !!appSettings.recIncludeMetro,
+                        gateGain: recClickGate ? recClickGate.gain.value : null,
+                        clickToMaster: recClickGoesToMaster   // 重构后恒 false：click 直连 destination
+                    },
+                    recState: {
+                        capturing: recCapturing,
+                        mode: recMode,
+                        countIn: !!recCount,
+                        meterRms: Math.round(recMeter.rms * 10000) / 10000
+                    }
                 };
             },
             audioTime: function () { return audioCtx ? audioCtx.currentTime : 0; },

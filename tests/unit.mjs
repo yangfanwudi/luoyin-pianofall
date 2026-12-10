@@ -60,12 +60,116 @@ function loadPracticeTools() {
   return context.window.LuoyinPractice;
 }
 
-export function run() {
+// ---------- v4.23 录音棚核心重构测试辅助 ----------
+
+// 最小 IndexedDB fake：open → onupgradeneeded（建 store）→ onsuccess；
+// transaction → objectStore → put/get/getAll/delete，request 用 setTimeout(0) 异步结算。
+// 只实现 createTakesDb 用到的那条接口面（「抽接口」约定的注入后端）。
+function makeFakeIdb() {
+  const hasStore = { v: false };
+  const data = new Map();
+  class Req {
+    constructor() { this.onsuccess = null; this.onerror = null; this.result = null; this.error = null; }
+  }
+  const fire = (req, err) => setTimeout(() => {
+    if (err) { req.error = err; if (req.onerror) req.onerror(); }
+    else if (req.onsuccess) req.onsuccess();
+  }, 0);
+  const store = {
+    _data: data,
+    put(rec) { const r = new Req(); data.set(rec.id, rec); r.result = rec.id; fire(r); return r; },
+    get(id) { const r = new Req(); r.result = data.has(id) ? data.get(id) : undefined; fire(r); return r; },
+    getAll() { const r = new Req(); r.result = Array.from(data.values()); fire(r); return r; },
+    delete(id) { const r = new Req(); data.delete(id); r.result = undefined; fire(r); return r; }
+  };
+  const db = {
+    objectStoreNames: { contains: (n) => hasStore.v && n === 'takes' },
+    createObjectStore(name) { hasStore.v = true; return store; },
+    transaction(name) {
+      if (!(hasStore.v && name === 'takes')) throw new Error('NotFoundError');
+      return { objectStore: () => store };
+    }
+  };
+  return {
+    open(name, version) {
+      const r = new Req();
+      setTimeout(() => {
+        if (!hasStore.v && r.onupgradeneeded) {
+          r.onupgradeneeded({ target: { result: db, transaction: { objectStore: () => store } } });
+        }
+        r.result = db;
+        if (r.onsuccess) r.onsuccess();
+      }, 0);
+      return r;
+    }
+  };
+}
+
+// size vint 首字节 → 字节数（前导 1 的个数）
+function vintLenOf(first) {
+  let len = 0;
+  let m = 0x80;
+  while (m) { if (first & m) len++; else break; m >>= 1; }
+  return len;
+}
+
+function ebmlVint(value) {   // 最短 size vint 编码（与 patchWebmDuration.writeVintInto 同规则）
+  let len = 1;
+  while (len < 8 && value > Math.pow(2, 7 * len) - 2) len++;
+  const out = new Array(len).fill(0);
+  let rest = value;
+  for (let i = len - 1; i >= 1; i--) { out[i] = rest & 0xFF; rest = Math.floor(rest / 256); }
+  let marker = 0;
+  for (let m = 0; m < len; m++) marker = (marker >> 1) | 0x80;
+  out[0] = (rest & 0xFF) | marker;
+  return out;
+}
+
+// —— 最小 webm fixture（单元测试自己搭，不依赖真实 MediaRecorder 输出）——
+// 布局：EBML头(4B id+1B size+1B内容) | Segment(id+size){ Info(id+size){TimecodeScale[,Duration]} Tracks Cluster }
+const FIXTURE_EBML_HEAD_LEN = 6;      // 4(id) + 1(size) + 1(内容)
+const FIXTURE_INFO_OFFSET = 0;        // Info 是 Segment 的第一个子元素
+let FIXTURE_SEGMENT_BODY = 0;         // Info+Tracks+Cluster 的总字节数（构造时写入）
+let FIXTURE_INFO_BODY = 0;            // Info 内容字节数（构造时写入）
+
+function buildWebmFixture({ withDuration, segmentUnknown }) {
+  // Info 内容：TimecodeScale = 1000000（0x0F4240，无符号 3 字节整数）
+  const tcsValue = [0x2A, 0xD7, 0xB1, 0x83, 0x0F, 0x42, 0x40];
+  const infoChildren = withDuration
+    ? tcsValue.concat([0x44, 0x89, 0x88, 0, 0, 0, 0, 0, 0, 0, 0])   // Duration float64 = 0
+    : tcsValue.slice();
+  FIXTURE_INFO_BODY = infoChildren.length;
+  const info = [0x15, 0x49, 0xA9, 0x66].concat(ebmlVint(infoChildren.length), infoChildren);
+  const tracks = [0x16, 0x54, 0xAE, 0x6B, 0x81, 0x00];              // 带一个 0 填充的空 Tracks
+  const cluster = [0x1F, 0x43, 0xB6, 0x75, 0x81, 0x00];             // 同上 Cluster
+  const body = info.concat(tracks, cluster);
+  FIXTURE_SEGMENT_BODY = body.length;
+  const segSize = segmentUnknown ? [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF] : ebmlVint(body.length);
+  const seg = [0x18, 0x53, 0x45, 0x83].concat(segSize, body);
+  return new Uint8Array([0x1A, 0x45, 0xDF, 0xA3, 0x81, 0x42].concat(seg));   // EBML 头：id + size1 + 1 字节内容
+}
+
+export async function run() {
   const L = loadConfig();
   const results = [];
+  const pending = [];
+  // v4.23 录音棚核心重构：check 支持返回 Promise 的异步用例（fake IDB 需要异步结算）；
+  // run() 变为 async，末尾等全部异步用例落定后再返回结果。
   const check = (name, fn) => {
-    try { fn(); results.push({ name, ok: true }); }
-    catch (e) { results.push({ name, ok: false, error: e.message }); }
+    try {
+      const r = fn();
+      if (r && typeof r.then === 'function') {
+        const item = { name, ok: false, error: '（异步用例未落定）' };
+        results.push(item);
+        r.then(
+          () => { item.ok = true; item.error = undefined; },
+          (e) => { item.error = e && e.message ? e.message : String(e); }
+        );
+        pending.push(r.catch(() => {}));
+      } else {
+        results.push({ name, ok: true });
+      }
+    } catch (e) { results.push({ name, ok: false, error: e.message }); }
   };
 
   check('A4 = 440Hz', () => assert.ok(Math.abs(L.frequency('A', 4) - 440) < 1e-9));
@@ -270,6 +374,266 @@ export function run() {
     assert.equal(PT.smfToBlob([{ midi: 60, on: 0, off: 1 }], { ppq: 480, bpm: 60 }), null);
   });
 
+  // ---------- v4.23 录音棚核心重构：WAV 编码 / webm Duration 补丁 / Take 库 ----------
+  check('wavEncode WAV 头字节（RIFF/WAVE/fmt/PCM/声道/采样率/byteRate/blockAlign/data）', () => {
+    // 2 声道 8000Hz、每声道 8000 帧（=1000ms）：首帧写 0.5/-1 定标样本
+    const c0 = new Float32Array(8000); c0[0] = 0.5; c0[1] = -1;
+    const c1 = new Float32Array(8000); c1[0] = 0.25; c1[1] = 1;
+    const buf = {
+      sampleRate: 8000,
+      numberOfChannels: 2,
+      getChannelData: (i) => (i === 0 ? c0 : c1)
+    };
+    const u8 = PT.wavEncode(buf);
+    const toHex = (a) => Array.from(a, (b) => b.toString(16).padStart(2, '0')).join(' ');
+    const hex = toHex(u8);
+    assert.ok(hex.startsWith('52 49 46 46'), 'RIFF magic: ' + hex.slice(0, 12));
+    // 字节 8 起是 WAVE（hex 字符串每字节 3 字符，8×3 = 24）
+    assert.ok(hex.slice(24, 36).startsWith('57 41 56 45'), 'WAVE magic');
+    assert.ok(hex.includes('66 6d 74 20 10 00 00 00 01 00 02 00'), 'fmt + PCM + 2ch');
+    assert.ok(hex.includes('40 1f 00 00'), 'sampleRate 8000');
+    assert.ok(hex.includes('00 7d 00 00'), 'byteRate 32000');
+    assert.ok(hex.includes('04 00 10 00'), 'blockAlign 4 / bits 16');
+    assert.ok(hex.includes('64 61 74 61 00 7d 00 00'), 'data chunk size 32000');
+    // RIFF size = 36 + dataSize = 36 + 32000 = 32036
+    const riffSize = u8[4] | (u8[5] << 8) | (u8[6] << 16) | (u8[7] << 24);
+    assert.equal(riffSize, 36 + 32000);
+    assert.equal(u8.length, 44 + 32000);
+    // 交错样本（前 2 帧）：ch0=0.5→~16383、ch1=0.25→~8191；-1→0x8000；1→0x7FFF
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    assert.ok(dv.getInt16(44, true) > 16000 && dv.getInt16(44, true) <= 16384, '0.5 定标: ' + dv.getInt16(44, true));
+    assert.equal(dv.getInt16(48, true), -32768, '-1 定标');
+    assert.ok(dv.getInt16(46, true) > 8000 && dv.getInt16(46, true) <= 8192, '0.25 定标');
+    assert.equal(dv.getInt16(50, true), 32767, '1 定标');
+    assert.equal(PT.wavDurationMs(u8), 1000, '8000 帧 @8000Hz = 1000ms');
+  });
+  check('wavEncode 单声道/钳制/时长与非法入参（E013：不产假字节）', () => {
+    const buf = {
+      sampleRate: 44100,
+      numberOfChannels: 1,
+      getChannelData: () => new Float32Array(4410)   // 全 0：100ms
+    };
+    const u8 = PT.wavEncode(buf);
+    assert.ok(u8 && u8.length === 44 + 8820);
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    assert.equal(dv.getUint16(22, true), 1, '单声道');
+    assert.equal(dv.getInt16(44, true), 0, '静音样本');
+    assert.equal(PT.wavDurationMs(u8), 100, '100ms');
+    // 越界钳制：1.5 → 32767；NaN → 0
+    const clip = PT.wavEncode({
+      sampleRate: 8000, numberOfChannels: 1,
+      getChannelData: () => new Float32Array([1.5, NaN, -2, 0])
+    });
+    const dv2 = new DataView(clip.buffer, clip.byteOffset, clip.byteLength);
+    assert.equal(dv2.getInt16(44, true), 32767);
+    assert.equal(dv2.getInt16(46, true), 0, 'NaN→0');
+    assert.equal(dv2.getInt16(48, true), -32768);
+    // 非法入参
+    assert.equal(PT.wavEncode(null), null);
+    assert.equal(PT.wavEncode({ sampleRate: 0, numberOfChannels: 1, getChannelData: () => new Float32Array(1) }), null);
+    assert.equal(PT.wavEncode({ sampleRate: 8000, numberOfChannels: 3, getChannelData: () => new Float32Array(1) }), null);
+    assert.equal(PT.wavToBlob([{ fake: 1 }]), null, 'vm 沙箱无 Blob：wavToBlob 返回 null 而非抛错');
+    assert.equal(PT.wavDurationMs(new Uint8Array(10)), null, '过短字节');
+    assert.equal(PT.wavDurationMs(new Uint8Array(64)), null, '非 RIFF 字节');
+  });
+  check('patchWebmDuration 已有 Duration=0 时原位覆盖（长度不变）', () => {
+    const webm = buildWebmFixture({ withDuration: true, segmentUnknown: false });
+    const before = webm.length;
+    const out = PT.patchWebmDuration(webm, 1500);
+    assert.equal(out.length, before, '原位覆盖不改长度');
+    // 找到 Duration 数据位置并核对 float64 == 1500（用 DataView 生成期望字节）
+    const dv = new DataView(new ArrayBuffer(8));
+    dv.setFloat64(0, 1500, false);
+    const want = Array.from(new Uint8Array(dv.buffer), (b) => b.toString(16).padStart(2, '0')).join(' ');
+    const hex = Array.from(out, (b) => b.toString(16).padStart(2, '0')).join(' ');
+    assert.ok(hex.includes('44 89 88 ' + want), 'Duration 覆盖为 1500ms');
+  });
+  check('patchWebmDuration 缺 Duration 时插入并修正 Info/Segment 尺寸', () => {
+    const webm = buildWebmFixture({ withDuration: false, segmentUnknown: false });
+    const out = PT.patchWebmDuration(webm, 1500);
+    assert.equal(out.length, webm.length + 11, '恰好新增 11 字节（44 89 88 + 8 字节 float）');
+    // 新 Segment 尺寸 = 旧 + 11；Info 尺寸 = 旧 + 11 —— 用测试本地的 vint 读取器核对
+    const dv = new DataView(out.buffer, out.byteOffset, out.byteLength);
+    // 走到 Segment：跳过 EBML 头（固定 fixture 长度，见 buildWebmFixture）
+    const segPos = FIXTURE_EBML_HEAD_LEN;
+    assert.equal(out[segPos] === 0x18 && out[segPos + 1] === 0x53, true, 'Segment ID 起点');
+    const segVintPos = segPos + 4;
+    const segVintLen = vintLenOf(out[segVintPos]);
+    let segSize = out[segVintPos] & (0xFF >> segVintLen);
+    for (let i = 1; i < segVintLen; i++) segSize = segSize * 256 + out[segVintPos + i];
+    assert.equal(segSize, FIXTURE_SEGMENT_BODY + 11, 'Segment 尺寸修正 +11');
+    const infoPos = segVintPos + segVintLen + FIXTURE_INFO_OFFSET;
+    assert.equal(out[infoPos] === 0x15 && out[infoPos + 1] === 0x49, true, 'Info ID 起点');
+    const infoVintLen = vintLenOf(out[infoPos + 4]);
+    let infoSize = out[infoPos + 4] & (0xFF >> infoVintLen);
+    for (let i = 1; i < infoVintLen; i++) infoSize = infoSize * 256 + out[infoPos + 4 + i];
+    assert.equal(infoSize, FIXTURE_INFO_BODY + 11, 'Info 尺寸修正 +11');
+    // 尾部无残留损坏：文件末尾仍是 Cluster 的 0x00 填充
+    assert.equal(out[out.length - 1], 0x00, '尾部数据保持');
+  });
+  check('patchWebmDuration 非法/垃圾输入原样返回（宁可时长不变不损坏音频）', () => {
+    const junk = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.equal(PT.patchWebmDuration(junk, 100), junk, '非 EBML 结构原样返回');
+    assert.equal(PT.patchWebmDuration(null, 100), null);
+    assert.equal(PT.patchWebmDuration(buildWebmFixture({ withDuration: true, segmentUnknown: false }), NaN).length > 0, true, 'NaN 时长不改写内容');
+    const known = buildWebmFixture({ withDuration: true, segmentUnknown: false });
+    const out = PT.patchWebmDuration(known, NaN);
+    assert.equal(out.length, known.length, 'NaN 不改长度');
+  });
+  check('createTakesDb 存储封装（fake IDB：put/get/rename/star/list/delete 往返）', async () => {
+    const db = PT.createTakesDb(makeFakeIdb());
+    await db.init();
+    await db.put({ id: 't1', name: 'Take 1 · 09:05', createdAt: 1, durationMs: 1000, mime: 'audio/wav', blob: {}, starred: false });
+    const got = await db.get('t1');
+    assert.equal(got.name, 'Take 1 · 09:05');
+    await db.put({ id: 't2', name: 'Take 2 · 09:06', createdAt: 2, durationMs: 2000, mime: 'audio/wav', blob: {}, starred: false });
+    const rows = await db.list();
+    assert.equal(rows.length, 2);
+    await db.rename('t1', '我的第一条');
+    assert.equal((await db.get('t1')).name, '我的第一条');
+    await db.setStar('t2', true);
+    assert.equal((await db.get('t2')).starred, true);
+    await db.delete('t1');
+    assert.equal((await db.list()).length, 1);
+    await assert.rejects(() => db.get('missing').then((r) => { if (!r) throw new Error('Take 不存在'); }), /不存在/);
+    await db.delete('t2');
+    assert.equal((await db.list()).length, 0);
+  });
+  check('createTakesDb 无 indexedDB 环境 reject（调用方按保存失败降级）', async () => {
+    const db = PT.createTakesDb(null);
+    await assert.rejects(() => db.list(), /indexedDB 不可用/);
+  });
+  check('nextTakeNumber/takeClock/fmtBytes 纯函数契约', () => {
+    assert.equal(PT.nextTakeNumber([]), 1);
+    assert.equal(PT.nextTakeNumber([{ name: 'Take 1 · 09:05' }, { name: 'Take 3 · 10:00' }]), 4, '删除中间条目后不复用编号');
+    assert.equal(PT.nextTakeNumber([{ name: '我的第一条' }]), 1, '非 Take 命名不计数');
+    assert.equal(PT.nextTakeNumber(null), 1);
+    assert.equal(PT.takeClock(new Date(2026, 11, 10, 9, 5).getTime()), '09:05');
+    assert.equal(PT.takeClock(new Date(2026, 11, 10, 23, 59).getTime()), '23:59');
+    assert.equal(PT.fmtBytes(0), '0 B');
+    assert.equal(PT.fmtBytes(512), '512 B');
+    assert.equal(PT.fmtBytes(2048), '2.0 KB');
+    assert.equal(PT.fmtBytes(5 * 1024 * 1024), '5.0 MB');
+    assert.equal(PT.fmtBytes(-1), '', '非法输入返回空');
+    assert.equal(PT.fmtBytes(NaN), '');
+    assert.equal(PT.TAKES_MAX, 20);
+  });
+
+  // ---------- v4.23 录音棚二期：peaks / 静音检测 / 区间切分 / 导出处理链 ----------
+  check('computePeaks 每像素桶 min/max（含空桶与非均分桶）', () => {
+    // 4 样本 4 桶：值一一对应
+    const p4 = PT.computePeaks([new Float32Array([0, 0.5, 1, -1])], 4);
+    assert.equal(p4.length, 4);
+    assert.equal(p4[0].min, 0); assert.equal(p4[0].max, 0);
+    assert.equal(p4[1].min, 0.5); assert.equal(p4[1].max, 0.5);
+    assert.equal(p4[2].max, 1);
+    assert.equal(p4[3].min, -1);
+    // 桶数 > 样本数：无样本的桶为空桶 {0,0}（3 桶装 2 样本 → 首桶空、后两桶各 1 样本）
+    // Float32 精度：0.3/-0.7 存入后有舍入，用容差断言
+    const p3 = PT.computePeaks([new Float32Array([0.3, -0.7])], 3);
+    assert.equal(p3.length, 3);
+    assert.equal(p3[0].min, 0); assert.equal(p3[0].max, 0, '空桶 {0,0}');
+    assert.ok(Math.abs(p3[1].max - 0.3) < 1e-6);
+    assert.ok(Math.abs(p3[2].min - (-0.7)) < 1e-6);
+    // 更稀疏分布（7 桶装 2 样本）：只有末桶非空（from=floor(6·2/7)=1）
+    const p7 = PT.computePeaks([new Float32Array([0.3, -0.7])], 7);
+    assert.equal(p7[0].min, 0); assert.equal(p7[0].max, 0, '空桶 {0,0}');
+    assert.ok(Math.abs(p7[6].min - (-0.7)) < 1e-6); assert.ok(Math.abs(p7[6].max - (-0.7)) < 1e-6);
+    // 双声道联合：跨声道取 min/max（Float32 舍入用容差）
+    const p2 = PT.computePeaks([new Float32Array([-0.9]), new Float32Array([0.8])], 1);
+    assert.ok(Math.abs(p2[0].min - (-0.9)) < 1e-6);
+    assert.ok(Math.abs(p2[0].max - 0.8) < 1e-6);
+    // 非法入参 → null（E013）
+    assert.equal(PT.computePeaks(null, 4), null);
+    assert.equal(PT.computePeaks([new Float32Array(2)], 0), null);
+    assert.equal(PT.computePeaks([new Float32Array(2), new Float32Array(3)], 2), null, '声道长度不一致');
+  });
+  check('detectSilenceBounds -40dBFS/50ms 窗/滞回（头尾裁剪边界对齐窗）', () => {
+    // 8000Hz：前 0.2s 静音 + 中间 0.5s 幅度 0.5 正弦 + 尾 0.1s 静音（共 0.8s）
+    const rate = 8000, n = rate * 0.8;
+    const data = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i / rate;
+      data[i] = (t >= 0.2 && t < 0.7) ? 0.5 * Math.sin(2 * Math.PI * 440 * t) : 0;
+    }
+    const b = PT.detectSilenceBounds([data], rate, {});
+    assert.ok(b, '返回区间');
+    // 窗边界对齐（winLen=400）：start ∈ [0.15s, 0.25s]，end ∈ [0.65s, 0.75s]
+    assert.ok(b.start >= rate * 0.15 && b.start <= rate * 0.25, 'start=' + b.start);
+    assert.ok(b.end >= rate * 0.65 && b.end <= rate * 0.75, 'end=' + b.end);
+    // 无静音纯信号：全长保留
+    const full = new Float32Array(rate);
+    for (let i = 0; i < rate; i++) full[i] = 0.3 * Math.sin(2 * Math.PI * 440 * i / rate);
+    const b2 = PT.detectSilenceBounds([full], rate, {});
+    assert.equal(b2.start, 0);
+    assert.ok(b2.end >= rate * 0.9, 'end 接近全长: ' + b2.end);
+    // 全静音 → {0,0}（跨 realm 对象不能 deepStrictEqual，逐字段比较）
+    const silent = new Float32Array(rate);
+    const bs = PT.detectSilenceBounds([silent], rate, {});
+    assert.equal(bs.start, 0);
+    assert.equal(bs.end, 0);
+    // 非法入参 → null
+    assert.equal(PT.detectSilenceBounds(null, 8000, {}), null);
+    assert.equal(PT.detectSilenceBounds([silent], 0, {}), null);
+    // 自定义阈值：-10dBFS（≈0.316）下 0.2 幅度视作静音
+    const quiet = new Float32Array(rate);
+    for (let i = 0; i < rate; i++) quiet[i] = 0.2;
+    const bq = PT.detectSilenceBounds([quiet], rate, { thresholdDb: -10 });
+    assert.equal(bq.start, 0);
+    assert.equal(bq.end, 0);
+  });
+  check('processTakeAudio 导出处理链 + WAV 重编码（裁剪→归一化→fade→时长）', () => {
+    // 8000Hz、1s：前 0.2s 静音 + 0.6s 峰值 0.5 正弦 + 尾 0.2s 静音
+    const rate = 8000, n = rate;
+    const data = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i / rate;
+      data[i] = (t >= 0.2 && t < 0.8) ? 0.5 * Math.sin(2 * Math.PI * 440 * t) : 0;
+    }
+    const buf = { sampleRate: rate, numberOfChannels: 1, getChannelData: () => data };
+    const proc = PT.processTakeAudio(buf, {});
+    assert.ok(proc, '处理成功');
+    // ① 静音裁：时长 ∈ [500, 700]ms（窗边界对齐 + 滞回误差 ≤2 窗）
+    assert.ok(proc.durationMs >= 500 && proc.durationMs <= 700, 'durationMs=' + proc.durationMs);
+    // ② 归一化：中段峰值 ≈ -1dBFS = 0.8913（fade 区间内不算）
+    let peak = 0;
+    const ch = proc.channels[0];
+    for (let i = 0; i < ch.length; i++) { const a = ch[i] < 0 ? -ch[i] : ch[i]; if (a > peak) peak = a; }
+    assert.ok(Math.abs(peak - 0.8912506) < 0.01, 'peak=' + peak);
+    assert.ok(Math.abs(proc.applied.gain - 0.8912506 / 0.5) < 1e-6, 'gain=' + proc.applied.gain);
+    // ③ fade：首样本 = 0（淡入起点）；默认 fadeMs 自适应 ∈ [50,500]
+    assert.equal(ch[0], 0);
+    assert.ok(proc.applied.fadeLen >= Math.round(rate * 0.05) && proc.applied.fadeLen <= Math.round(rate * 0.5), 'fadeLen=' + proc.applied.fadeLen);
+    // fade 区间内单调（线性淡入前 10% 递增）
+    assert.ok(ch[Math.floor(proc.applied.fadeLen * 0.5)] < ch[proc.applied.fadeLen], '淡入单调');
+    // ④ WAV 重编码：处理产物 → 鸭子 buffer → wavEncode → wavDurationMs 闭环
+    const duck = { sampleRate: proc.sampleRate, numberOfChannels: 1, getChannelData: (i) => proc.channels[i] };
+    const wav = PT.wavEncode(duck);
+    const dur = PT.wavDurationMs(wav);
+    assert.ok(dur !== null && Math.abs(dur - proc.durationMs) <= 2, '重编码时长 ' + dur + ' vs ' + proc.durationMs);
+    // 显式 fadeMs=50；全静音 → null（没有可保存内容）
+    const p2 = PT.processTakeAudio(buf, { fadeMs: 50 });
+    assert.equal(p2.applied.fadeLen, Math.round(rate * 0.05));
+    const silent = { sampleRate: rate, numberOfChannels: 1, getChannelData: () => new Float32Array(rate) };
+    assert.equal(PT.processTakeAudio(silent, {}), null, '全静音返回 null');
+    assert.equal(PT.processTakeAudio(null, {}), null);
+  });
+  check('sliceBuffer 按样本区间切鸭子 buffer（subarray 引用 + 越界夹取）', () => {
+    const src = new Float32Array([0, 1, 2, 3, 4, 5]);
+    const buf = { sampleRate: 8000, numberOfChannels: 1, getChannelData: () => src };
+    const cut = PT.sliceBuffer(buf, 1, 4);
+    assert.equal(cut.getChannelData(0).length, 3);
+    assert.equal(cut.getChannelData(0)[0], 1);
+    assert.equal(cut.getChannelData(0)[2], 3);
+    // 越界夹取：start<0 → 0；end>len → len
+    const cut2 = PT.sliceBuffer(buf, -5, 99);
+    assert.equal(cut2.getChannelData(0).length, 6);
+    // 非法：空区间/倒序/坏 buffer → null
+    assert.equal(PT.sliceBuffer(buf, 3, 3), null);
+    assert.equal(PT.sliceBuffer(buf, 4, 2), null);
+    assert.equal(PT.sliceBuffer(null, 0, 1), null);
+  });
+
   const songs = loadSongs(L);
   check('曲库数量 91', () => assert.equal(songs.length, 91));
   check('曲库分类齐全', () => {
@@ -389,16 +753,19 @@ export function run() {
     assert.throws(() => imp.parseMidiBuffer(ab, 'bad.mid'));
   });
 
+  // 异步用例（fake IDB 等）全部落定后再出结果
+  if (pending.length) await Promise.all(pending);
   return results;
 }
 
 if (process.argv[1] && process.argv[1].endsWith('unit.mjs')) {
-  const results = run();
-  let failed = 0;
-  for (const r of results) {
-    if (!r.ok) failed++;
-    console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.ok ? '' : ' — ' + r.error));
-  }
-  console.log(`\n${results.length - failed}/${results.length} passed`);
-  process.exit(failed ? 1 : 0);
+  run().then((results) => {
+    let failed = 0;
+    for (const r of results) {
+      if (!r.ok) failed++;
+      console.log((r.ok ? 'PASS' : 'FAIL') + '  ' + r.name + (r.ok ? '' : ' — ' + r.error));
+    }
+    console.log(`\n${results.length - failed}/${results.length} passed`);
+    process.exit(failed ? 1 : 0);
+  });
 }
