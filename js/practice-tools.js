@@ -6,6 +6,8 @@
    v4.23 C2：smfEncode / smfToBlob（自写 Standard MIDI File 编码，
    零依赖；数据模型参考 MidiWriterJS（MIT）的 Track/NoteEvent 思路，
    代码自写。音名单一真源仍是 Luoyin.noteToMidi，本文件不重复实现）。
+   v4.24 C2：smfEncode MIDI v2 扩展（Track Name / ProgramChange / CC64
+   延音踏板，全部 opt-in；MidiWriterJS 参考与署名不变）。
    ============================================================ */
 (function () {
   'use strict';
@@ -39,20 +41,36 @@
    * 自写 SMF（Standard MIDI File）编码器（spec §4 F3）。
    * @param {Array<{midi:number,on:number,off:number}>} notes 音符列表，
    *        on/off 为秒（audioCtx.currentTime 时钟）
-   * @param {{ppq?:number,bpm?:number}} opts ppq 默认 480；bpm 默认 96
-   *        （演奏中录制由调用方传 60000/play.beatMs，自由录制传 96）
+   * @param {{ppq?:number,bpm?:number,trackName?:string,program?:number,
+   *         cc64?:Array<{on:number,off:number}>}} opts
+   *        ppq 默认 480；bpm 默认 96（演奏中录制由调用方传 60000/play.beatMs，
+   *        自由录制传 96）；v4.24 MIDI v2 扩展（全部 opt-in：不传则产物与 v1
+   *        逐字节一致，既有单测/对拍不受影响）——
+   *        trackName：Track Name meta（FF 03，按字符写 ASCII 字节）；
+   *        program：GM 1-based 音色号（1 = Acoustic Grand Piano），写
+   *        ProgramChange（0xC0）前转 0-based 字节（事件形状参考 MidiWriterJS，
+   *        MIT，代码自写——THIRD_PARTY_NOTICES.md 已署名）；
+   *        cc64：延音踏板（controller 64）按下/抬起事件，on/off 为秒。
    * @returns {Uint8Array} 完整 .mid 字节：MThd(format 0, 1 轨) + MTrk
-   *        （tempo meta + note on/off 的 delta ticks + End of Track）。
+   *        （Track Name + SetTempo + ProgramChange 头部 + note/CC on/off 的
+   *        delta ticks + End of Track）。
    * 契约：
    *   - delta tick = round((t − t0) × bpm / 60 × ppq)，t0 = 最早的 on；
-   *   - 同一 tick 上 off 先于 on（同音重触发不粘住）；
-   *   - off 缺失 / 非有限 / ≤ on 的事件整条跳过——宁可少一个音，不要错误数据
-   *     （error.md E013 同一原则）；midi 夹不到 0–127 的同样跳过。
+   *   - 同一 tick 上 off 先于 on（同音重触发不粘住），note 先于 CC；
+   *   - note：off 缺失 / 非有限 / ≤ on 的事件整条跳过——宁可少一个音，不要
+   *     错误数据（error.md E013 同一原则）；midi 夹不到 0–127 的同样跳过；
+   *   - CC64：on 非有限跳过整条；off 缺失 / ≤ on 只写 on（踏板踩到曲终的
+   *     off 由调用方在停录时按采集终点补）。
    */
   function smfEncode(notes, opts) {
     opts = opts || {};
     var ppq = (typeof opts.ppq === 'number' && isFinite(opts.ppq) && opts.ppq > 0) ? Math.round(opts.ppq) : 480;
     var bpm = (typeof opts.bpm === 'number' && isFinite(opts.bpm) && opts.bpm > 0) ? opts.bpm : 96;
+    var trackName = (typeof opts.trackName === 'string' && opts.trackName.length) ? opts.trackName : '';
+    var program = -1;   // -1 = 不写 ProgramChange
+    if (typeof opts.program === 'number' && isFinite(opts.program) && opts.program >= 1 && opts.program <= 128) {
+      program = Math.min(127, Math.round(opts.program) - 1);   // GM 1-based → wire 0-based
+    }
     var list = [];
     if (notes && notes.length) {
       for (var i = 0; i < notes.length; i++) {
@@ -62,8 +80,18 @@
         if (midi < 0 || midi > 127) continue;
         if (typeof n.on !== 'number' || !isFinite(n.on)) continue;
         if (typeof n.off !== 'number' || !isFinite(n.off) || n.off <= n.on) continue;
-        list.push({ on: true, midi: midi, t: n.on });
-        list.push({ on: false, midi: midi, t: n.off });
+        list.push({ on: true, cc: false, midi: midi, t: n.on });
+        list.push({ on: false, cc: false, midi: midi, t: n.off });
+      }
+    }
+    if (opts.cc64 && opts.cc64.length) {
+      for (var ci = 0; ci < opts.cc64.length; ci++) {
+        var cc = opts.cc64[ci];
+        if (!cc || typeof cc.on !== 'number' || !isFinite(cc.on)) continue;
+        list.push({ on: true, cc: true, midi: -1, t: cc.on });
+        if (typeof cc.off === 'number' && isFinite(cc.off) && cc.off > cc.on) {
+          list.push({ on: false, cc: true, midi: -1, t: cc.off });
+        }
       }
     }
     var t0 = list.length ? list[0].t : 0;
@@ -75,6 +103,7 @@
     list.sort(function (a, b) {
       if (a.tick !== b.tick) return a.tick - b.tick;
       if (a.on !== b.on) return a.on ? 1 : -1;   // 同 tick：off 先于 on
+      if (a.cc !== b.cc) return a.cc ? 1 : -1;   // 同 tick 再 note 先于 CC
       return a.midi - b.midi;
     });
 
@@ -96,7 +125,8 @@
     push32(6);
     push(0x00, 0x00, 0x00, 0x01, (ppq >> 8) & 0xFF, ppq & 0xFF);
 
-    // MTrk：tempo meta（FF 51 03 微秒/四分音符）+ note on/off + EOT
+    // MTrk：Track Name + SetTempo（FF 51 03 微秒/四分音符）+ ProgramChange
+    // + note/CC64 on/off + EOT（v4.24 MIDI v2：轨名/音色/踏板全部 opt-in）
     var track = [];
     var tpush = function () { for (var q = 0; q < arguments.length; q++) track.push(arguments[q] & 0xFF); };
     var tvar = function (v) {
@@ -106,14 +136,24 @@
       while (v > 0) { buf.push(v & 0x7F); v = Math.floor(v / 128); }
       for (var q = buf.length - 1; q >= 0; q--) track.push(q === 0 ? buf[q] : (buf[q] | 0x80));
     };
+    if (trackName) {
+      tvar(0);
+      tpush(0xFF, 0x03, trackName.length);   // Track Name meta；长度按字符数（ASCII 即字节数）
+      for (var nm = 0; nm < trackName.length; nm++) tpush(trackName.charCodeAt(nm) & 0xFF);
+    }
     var usPerQuarter = Math.round(60000000 / bpm);
     tvar(0);
     tpush(0xFF, 0x51, 0x03, (usPerQuarter >> 16) & 0xFF, (usPerQuarter >> 8) & 0xFF, usPerQuarter & 0xFF);
+    if (program >= 0) {
+      tvar(0);
+      tpush(0xC0, program);   // ProgramChange：GM 1-based piano=1 → wire 0x00（Acoustic Grand）
+    }
     var lastTick = 0;
     for (var m = 0; m < list.length; m++) {
       tvar(list[m].tick - lastTick);
       lastTick = list[m].tick;
-      tpush(list[m].on ? 0x90 : 0x80, list[m].midi, list[m].on ? 0x64 : 0x40);
+      if (list[m].cc) tpush(0xB0, 0x40, list[m].on ? 0x7F : 0x00);   // CC64 延音踏板
+      else tpush(list[m].on ? 0x90 : 0x80, list[m].midi, list[m].on ? 0x64 : 0x40);
     }
     tvar(0);
     tpush(0xFF, 0x2F, 0x00);   // End of Track

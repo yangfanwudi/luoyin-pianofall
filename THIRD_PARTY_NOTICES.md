@@ -52,6 +52,12 @@
 - 源码：https://github.com/legokichi/fix-webm-duration
 - 许可：MIT
 
+## MidiWriterJS
+
+- 用途：录音棚导出 MIDI 的 SMF 编码器（`site/js/practice-tools.js` 的 `smfEncode`；v4.23 C2 引入 note/tempo 轨，v4.24 MIDI v2 扩展 Track Name / ProgramChange / CC64 延音踏板）的 Track/NoteEvent 数据模型与事件形状参考；编码器为项目自写零依赖实现，未复制其代码。
+- 源码：https://www.npmjs.com/package/midi-writer-js
+- 许可：MIT
+
 ## Mutopia Project
 
 - 用途：`site/js/songs-full.js`、`site/js/songs-long.js`、`site/js/songs-famous.js` 中 37 首完整曲的 MIDI 来源与主旋律提取（v4.19 时点）。

@@ -4131,7 +4131,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.23
+            · 落音 PianoFall v4.24
         </footer>
     </main>
 
@@ -4484,7 +4484,7 @@
     <script src="js/import.js"></script>
     <script>
         // ========== 音频引擎 ==========
-        const APP_VERSION = '4.23.0'; // 与 config.js 的 Luoyin.VERSION 同步；不一致时提示清旧缓存
+        const APP_VERSION = '4.24.0'; // 与 config.js 的 Luoyin.VERSION 同步；不一致时提示清旧缓存
         let audioCtx = null;
         let masterGain = null;
         let reverbNode = null;
@@ -4759,6 +4759,8 @@
         let recBlob = null;
         let recBlobUrl = '';
         let recNotes = [];              // {midi, on, off}，秒（audioCtx 时钟）
+        let recPedalEvents = [];        // v4.24 MIDI v2：CC64 延音踏板事件 {on, off}，秒
+        let recHeldPedal = null;        // 当前未抬的踏板事件（停录时按采集终点补 off）
         let recStartClock = 0;          // audioCtx.currentTime 起点（算 mm:ss 计时）
         let recAutoTimer = null;
         let recClockTimer = null;
@@ -5054,6 +5056,8 @@
             recGen++;
             recChunks = [];
             recNotes = [];
+            recPedalEvents = [];
+            recHeldPedal = null;
             recHeldMidi.clear();
             recBlob = null;
             currentTakeId = null;
@@ -5083,6 +5087,11 @@
             recStartClock = audioCtx.currentTime;
             recWallStart = performance.now();
             recPcmChunks = [];                 // 新代次的分片表（旧代次回调由 recGen 拦截）
+            // v4.24 MIDI v2：开录时踏板已在按下态 → 从采集起点记一条 CC64 on
+            if (sustainOn) {
+                recHeldPedal = { on: audioCtx.currentTime, off: null };
+                recPedalEvents.push(recHeldPedal);
+            }
             ensureRecTap().then(function (tap) {
                 recTap = tap;
                 recMode = 'wav';
@@ -5140,6 +5149,7 @@
             // 还在响的音（off 缺失）：以当前音频时钟补上，导出才有完整 on/off 对
             const nowT = audioCtx ? audioCtx.currentTime : 0;
             recNotes.forEach(n => { if (n.off === null || n.off === undefined) n.off = nowT; });
+            if (recHeldPedal) { recHeldPedal.off = nowT; recHeldPedal = null; }   // 踩着踏板停录：CC64 off 补到采集终点
             const gen = recGen;
             if (recMode === 'media' && recorder && recorder.state !== 'inactive') {
                 recCapturing = false;
@@ -5396,6 +5406,8 @@
                     currentTakeId = null;
                     recBlob = null;
                     recNotes = [];
+                    recPedalEvents = [];
+                    recHeldPedal = null;
                     recHeldMidi.clear();
                     if (recBlobUrl) { try { URL.revokeObjectURL(recBlobUrl); } catch (e) {} }
                     recBlobUrl = '';
@@ -5672,7 +5684,9 @@
                     if (info) info.textContent = '波形组件不可用（下载仍可用）';
                     return;
                 }
-                const buckets = Math.max(1, Math.round(cssW));
+                // 桶数取设备像素宽（canvas.width = cssW×dpr）：canvas 在 CSS 里
+                // width:100% 拉伸显示，按 CSS 像素取桶时高 dpr 屏波形只画 1/dpr
+                const buckets = Math.max(1, canvas.width);
                 const chans = [];
                 for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
                 const peaks = LP.computePeaks(chans, buckets);
@@ -5769,7 +5783,6 @@
         function downloadProcessedWav() {
             const LP = window.LuoyinPractice;
             if (!LP || !LP.processTakeAudio || !LP.wavEncode) { showToast('导出处理组件未加载'); return; }
-            const take = currentTakeId ? null : null;
             const st = recWaveState;
             const blob = (st && st.blob) ? st.blob : recBlob;
             if (!blob) { showToast('没有可处理的录音'); return; }
@@ -5801,7 +5814,6 @@
             }).then(function () {
                 if (btn) btn.style.opacity = '';
             });
-            void take;
         }
 
         function exportRecMidi() {
@@ -5809,7 +5821,10 @@
             if (!(window.LuoyinPractice && window.LuoyinPractice.smfToBlob)) { showToast('MIDI 导出组件未加载'); return; }
             // BPM：演奏中录制用 60000/play.beatMs，自由录制用 96（spec §4 F3）
             const bpm = play.active ? Math.max(1, Math.round(60000 / play.beatMs)) : 96;
-            const blob = window.LuoyinPractice.smfToBlob(recNotes, { ppq: 480, bpm: bpm });
+            const blob = window.LuoyinPractice.smfToBlob(recNotes, {
+                ppq: 480, bpm: bpm,
+                cc64: recPedalEvents, trackName: 'Luoyin Take', program: 1   // v4.24 MIDI v2：GM 1-based 钢琴=1
+            });
             if (!blob) { showToast('MIDI 导出失败'); return; }
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
@@ -5915,6 +5930,8 @@
                     stopRecPlayback();
                     recBlob = null;
                     recNotes = [];
+                    recPedalEvents = [];
+                    recHeldPedal = null;
                     recHeldMidi.clear();
                     if (recBlobUrl) { try { URL.revokeObjectURL(recBlobUrl); } catch (e) {} }
                     recBlobUrl = '';
@@ -6340,6 +6357,17 @@
             btn.textContent = `延音: ${sustainOn ? '开' : '关'}`;
             btn.classList.toggle('active', sustainOn);
             if (!sustainOn) releaseSustainedNotes();
+            // v4.24 MIDI v2：录音中把踏板按下/抬起记成 CC64 事件（recCapturing
+            // 守卫；ctx 缺失不伪造时刻，与 recNoteOn 同口径，E013）
+            if (recCapturing && audioCtx) {
+                if (sustainOn) {
+                    recHeldPedal = { on: audioCtx.currentTime, off: null };
+                    recPedalEvents.push(recHeldPedal);
+                } else if (recHeldPedal) {
+                    recHeldPedal.off = audioCtx.currentTime;
+                    recHeldPedal = null;
+                }
+            }
         }
 
         // ========== 音量与混响 ==========

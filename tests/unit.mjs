@@ -186,7 +186,7 @@ export async function run() {
     assert.equal(L.noteLabel('C', 4), 'C4');
   });
   check('应用版本号同步', () => {
-    assert.equal(L.VERSION, '4.23.0');
+    assert.equal(L.VERSION, '4.24.0');
   });
   check('manifest 图标存在且 maskable 已更新', () => {
     const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -372,6 +372,44 @@ export async function run() {
     assert.ok(badHex.endsWith('00 ff 2f 00'), 'bad case EOT');
     // smfToBlob 在 Node vm 沙箱（无 Blob）返回 null，不抛错
     assert.equal(PT.smfToBlob([{ midi: 60, on: 0, off: 1 }], { ppq: 480, bpm: 60 }), null);
+  });
+
+  // ---------- v4.24 录音棚三期：SMF MIDI v2 扩展（轨名 / ProgramChange / CC64，opt-in） ----------
+  check('smfEncode v2：Track Name / ProgramChange（GM piano=1 → wire 0）/ SetTempo 不变', () => {
+    const bytes = PT.smfEncode(
+      [{ midi: 60, on: 0, off: 1 }],
+      { ppq: 480, bpm: 60, trackName: 'Luoyin Take', program: 1 }
+    );
+    assert.ok(bytes);
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ');
+    assert.ok(hex.startsWith('4d 54 68 64'), 'MThd 仍在头部');
+    assert.ok(hex.includes('ff 03 0b 4c 75 6f 79 69 6e 20 54 61 6b 65'), 'Track Name meta「Luoyin Take」');
+    assert.ok(hex.includes('c0 00'), 'ProgramChange wire 0（GM 1-based piano=1 = Acoustic Grand）');
+    assert.ok(hex.includes('ff 51 03 0f 42 40'), 'SetTempo 60bpm = 1e6 µs（按实际曲速）');
+    assert.ok(hex.includes('90 3c 64'), 'note on 仍在');
+    assert.ok(hex.includes('80 3c 40'), 'note off 仍在');
+  });
+  check('smfEncode v2：CC64 延音踏板 on/off（非法入参按 E013 跳过，opt-in 不污染 v1）', () => {
+    // 事件：CC on@0.5 / off@0.8（完整）+ on@0.9/off@0.3（off≤on → 只写 on）
+    // + null（跳过）+ {on:0.7} 缺 off（只写 on）→ CC on ×3、CC off ×1
+    const bytes = PT.smfEncode(
+      [{ midi: 60, on: 0, off: 1 }],
+      { ppq: 480, bpm: 60, trackName: 'Luoyin Take', program: 1,
+        cc64: [{ on: 0.5, off: 0.8 }, { on: 0.9, off: 0.3 }, null, { on: 0.7 }] }
+    );
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ');
+    const count = (s) => (hex.match(new RegExp(s, 'g')) || []).length;
+    assert.equal(count('b0 40 7f'), 3, 'CC64 on（value 127）×3');
+    assert.equal(count('b0 40 00'), 1, 'CC64 off（value 0）×1');
+    const onAt = hex.indexOf('b0 40 7f');
+    const offAt = hex.indexOf('80 3c 40');
+    assert.ok(onAt > 0 && offAt > onAt, '首个 CC on（tick 240）在 note off（tick 480）之前');
+    // opt-in 校验：不传 v2 参数 → v1 产物逐字节不含 CC/轨名/ProgramChange
+    const v1 = PT.smfEncode([{ midi: 60, on: 0, off: 1 }], { ppq: 480, bpm: 60 });
+    const hexV1 = Array.from(v1, (b) => b.toString(16).padStart(2, '0')).join(' ');
+    assert.ok(!hexV1.includes('b0 40'), 'v1 无 CC64');
+    assert.ok(!hexV1.includes('ff 03'), 'v1 无 Track Name meta');
+    assert.ok(!hexV1.includes('c0'), 'v1 无 ProgramChange');
   });
 
   // ---------- v4.23 录音棚核心重构：WAV 编码 / webm Duration 补丁 / Take 库 ----------
