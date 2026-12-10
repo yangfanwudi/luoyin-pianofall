@@ -30,6 +30,9 @@
     <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
+    <!-- LCP preload：hero 氛围图（.app-intro 背景，skin 块的 url 引用同一文件）。
+         换肤时只需同步改这里的 href 与 CSS url()；不影响 sw.js 的 CORE。 -->
+    <link rel="preload" as="image" href="assets/dira-hero.webp" fetchpriority="high">
     <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"WebApplication","name":"落音 PianoFall","url":"https://piano.vocabfan.online/","applicationCategory":"MusicApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"description":"在线钢琴与智能练习，含新手/高手模式、公有领域曲库、本地音频伴奏与扒谱。"}
     </script>
@@ -2612,8 +2615,8 @@
     </style>
 
     <!-- ============================================================
-         skin-v423 ——「午夜音乐厅的一束追光」视觉覆盖层（A1/A2 包）
-         规格书：design/piano/spec.md §1/§2/§3/§5/§9。
+         skin-v423 —— round2 A 方向「暖黑琥珀 · 深夜琴房的一盏烛灯」视觉覆盖层
+         （A1/A2 包升级：ember 三段底 + 烛金 + 胶片颗粒，规格 mockup2-dirA）。
          只追加覆盖，不删改上方旧样式块任何一行；同权选择器后到先赢。
          部分新类（eyebrow/em/.motif/.fn-black/body[data-diff]/.count-in/
          A/B 刻度/.rec-fab/#tutorDone.result-card）由 C 包稍后提供 DOM，
@@ -2622,30 +2625,31 @@
     <style id="skin-v423">
         /* —— §1.1 配色 token：别名 + 新 token（--accent-1/2/grad 按规格保持原值不动） —— */
         :root {
-            --bg-1: var(--bg-mid);   /* = #0f1020 */
-            --bg-2: var(--bg-low);   /* = #141428 */
-            --panel: #171a2e;
+            --bg-1: var(--bg-mid);   /* = #1a1613 */
+            --bg-2: var(--bg-low);   /* = #221a11 */
+            --panel: #241c13;
             /* 厅堂三段：变量名不动、只换值（旧引用自动跟随；与 meta theme-color/manifest 一致） */
-            --bg-deep: #0a0a0f;
-            --bg-mid: #0f1020;
-            --bg-low: #141428;
-            /* 暖白墨色（全部过 AA） */
-            --ink-1: #f3f0e8;
-            --ink-2: rgba(243,240,232,.66);
-            --ink-3: rgba(243,240,232,.52);
-            --line-1: rgba(255,255,255,.09);
-            /* 追光（品牌色原名原值保留） */
+            --bg-deep: #121110;
+            --bg-mid: #1a1613;
+            --bg-low: #221a11;
+            /* 暖白墨色（全部过 AA，_contrast.py A 段 10 组 PASS） */
+            --ink-1: #f6efe3;
+            --ink-2: rgba(246,239,227,.68);
+            --ink-3: rgba(246,239,227,.55);
+            --line-1: rgba(246,239,227,.09);
+            /* 烛金（品牌色原名原值保留）+ 烛光 */
             --gold: #f5af19;
             --gold-hi: #ffd77a;
             --amber-2: #ff9d1f;
             --ember: #f12711;
+            --candle: rgba(255,166,42,.5);
             --gold-fill: linear-gradient(135deg,#f5af19,#ff9d1f);
             --ink-on-gold: #231303;
             /* 判定色（沿用现值的具名化） */
             --perfect:#ffd34d; --good:#7cc4ff; --ok:#4ade80; --bad:#f87171;
-            /* 象牙与乌木 */
-            --ivory-1:#fbfaf4; --ivory-2:#eeebdf; --ivory-3:#d8d3c4; --ivory-edge:#b0ab9c;
-            --ebony-1:#34343e; --ebony-2:#15151b; --ebony-3:#08080b;
+            /* 象牙与乌木（暖调） */
+            --ivory-1:#f6f0e2; --ivory-2:#ece4d2; --ivory-3:#d8cfbc; --ivory-edge:#aca28c;
+            --ebony-1:#2b251d; --ebony-2:#17130e; --ebony-3:#0b0908;
             --felt-1:#a02838;  --felt-2:#7a1f2b;
             /* §1.2 系统字体栈（零下载） */
             --font-ui: "Segoe UI", -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans",
@@ -2661,30 +2665,48 @@
             letter-spacing: -.01em;
         }
 
-        /* —— §1.3.1 厅堂底：三段渐变跟随新 token + 顶部一束环境光 + 底部一线余温 —— */
+        /* —— §1.3.1 厅堂底：hazeglow 式 ember/dusk 网格渐变（多层 radial 近似 Oklab 网格）
+           铺满三段暖黑炭底 + 顶部烛光 + 底部余烬余温 —— */
         body {
             background:
-                radial-gradient(1100px 480px at 72% -180px, rgba(245,175,25,.06), transparent 70%),
-                radial-gradient(120% 110px at 50% 102%, rgba(245,175,25,.05), transparent 72%),
+                radial-gradient(1100px 500px at 78% -160px, rgba(255,166,42,.10), transparent 68%),
+                radial-gradient(820px 380px at 8% -80px, rgba(245,175,25,.055), transparent 70%),
+                radial-gradient(130% 200px at 50% 104%, rgba(241,39,17,.06), transparent 72%),
                 var(--bg-page);
+        }
+
+        /* 35mm 胶片颗粒：feTurbulence 噪点（SVG data-URI，零依赖），整站去色带。
+           参数对齐 css-tricks《Grainy Gradients》示例（type=fractalNoise /
+           baseFrequency=.65 / numOctaves=3 / stitchTiles=stitch），深底上
+           opacity 微调为 .07 保住「看得见但不成噪」的胶片感。
+           reduced-motion 契约：颗粒层本身无 animation/transition，任何媒体查询下
+           都是静态层（规格 spec 注），故无需额外 media 规则。 */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: .07;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
         }
 
         /* ============ §2.1 页头 topbar ============ */
         .topbar {
-            background: rgba(10,10,15,.72);
+            background: rgba(18,17,16,.74);
             border-bottom-color: var(--line-1);
-            -webkit-backdrop-filter: blur(14px) saturate(1.15);
-            backdrop-filter: blur(14px) saturate(1.15);
+            -webkit-backdrop-filter: blur(14px) saturate(1.1);
+            backdrop-filter: blur(14px) saturate(1.1);
         }
         /* ghost 按钮：发丝线 + 悬停金线 */
         .icon-btn {
             border-color: var(--line-1);
-            background: rgba(255,255,255,.04);
+            background: rgba(246,239,227,.05);
             color: var(--ink-1);
         }
         .icon-btn:hover {
-            background: rgba(245,175,25,.08);
-            border-color: rgba(245,175,25,.5);
+            background: rgba(255,166,42,.08);
+            border-color: rgba(255,166,42,.55);
             color: var(--gold-hi);
         }
         /* 难度分段滑块（§2.1a：::before 版，必须先补 position:relative，
@@ -2697,7 +2719,7 @@
             width: calc(50% - 3px);
             border-radius: 999px;
             background: var(--gold-fill);
-            box-shadow: 0 2px 10px rgba(245,175,25,.35);
+            box-shadow: 0 2px 10px rgba(255,166,42,.38);
             transition: transform .28s cubic-bezier(.22,1,.36,1);
             z-index: -1;   /* isolation 内的负层：滑块垫在按钮文字之下 */
         }
@@ -2716,18 +2738,18 @@
             padding: 30px 34px 34px;           /* A1 白名单例外① */
             border-radius: 18px;
             overflow: hidden;
-            border: 1px solid rgba(245,175,25,.14);
+            border: 1px solid rgba(255,166,42,.16);
             -webkit-mask-image: linear-gradient(180deg,#000 84%,transparent);
                     mask-image: linear-gradient(180deg,#000 84%,transparent);
             animation: skinHeroBox .62s cubic-bezier(.22,1,.36,1) backwards;
         }
-        /* 整块替换旧 :1149-1159 的 hero-ambient.jpg：右侧追光 + 左向压暗渐变（文字永远在暗区） */
+        /* 整块替换旧 :1149-1159 的 hero-ambient.jpg：右侧烛光底图 + 左向压暗渐变（文字永远在暗区） */
         .app-intro::before {
             border-radius: 18px;
             opacity: 1;   /* 旧 0.38 → 新构图自带压暗层，不再乘透明度 */
             background:
-                linear-gradient(90deg, rgba(10,10,15,.94) 26%, rgba(10,10,15,.62) 58%, rgba(10,10,15,.22) 100%),
-                url('assets/stage-ambient.webp') right center / cover no-repeat,
+                linear-gradient(90deg, rgba(18,17,16,.94) 28%, rgba(18,17,16,.58) 58%, rgba(18,17,16,.12) 100%),
+                url('assets/dira-hero.webp') right 62% / cover no-repeat,
                 var(--bg-1);
             animation: skinHeroGlow .9s cubic-bezier(.22,1,.36,1) backwards;
         }
@@ -2751,7 +2773,7 @@
             font-size: 10px;
             font-weight: 700;
             letter-spacing: .24em;
-            color: rgba(245,175,25,.8);
+            color: rgba(255,190,84,.85);
             text-transform: uppercase;
             margin-bottom: 10px;
             animation: skinCopyIn .48s cubic-bezier(.22,1,.36,1) .05s backwards;
@@ -2766,16 +2788,16 @@
         }
         .app-intro .sub b,
         .app-intro-copy span b { color: var(--gold); font-weight: 700; }
-        /* 安装按钮：金描边药丸（悬停填充金底深墨字） */
+        /* 安装按钮：烛金描边药丸（悬停填充金底深墨字） */
         .install-btn {
-            border-color: rgba(245,175,25,.55);
-            color: var(--gold);
-            background: rgba(245,175,25,.08);
+            border-color: rgba(255,166,42,.6);
+            color: var(--gold-hi);
+            background: rgba(255,166,42,.08);
             border-radius: 999px;
             font-weight: 700;
         }
         .install-btn:hover {
-            background: var(--gold-fill);
+            background: var(--gold);
             color: var(--ink-on-gold);
             border-color: transparent;
         }
@@ -2788,8 +2810,8 @@
             .app-intro { min-height: 150px; padding: 18px 16px 20px; }
             .app-intro::before {
                 background:
-                    linear-gradient(180deg, rgba(10,10,15,.55), rgba(10,10,15,.86) 70%),
-                    url('assets/stage-ambient-portrait.webp') center 30% / cover no-repeat,
+                    linear-gradient(180deg, rgba(18,17,16,.55), rgba(18,17,16,.86) 70%),
+                    url('assets/dira-hero-portrait.webp') center 30% / cover no-repeat,
                     var(--bg-1);
             }
         }
@@ -2799,7 +2821,7 @@
             padding: 4px;
             gap: 4px;
             border-radius: 999px;
-            background: rgba(255,255,255,.05);
+            background: rgba(246,239,227,.05);
             border: 1px solid var(--line-1);
         }
         .mode-tab {
@@ -2809,7 +2831,7 @@
             border-color: transparent;
             color: var(--ink-2);
         }
-        .mode-tab:hover { background: rgba(255,255,255,.08); color: var(--ink-1); }
+        .mode-tab:hover { background: rgba(246,239,227,.08); color: var(--ink-1); }
         .mode-tab svg { width: 15px; height: 15px; }   /* C1 的内联 SVG 图标到位后生效 */
         .mode-tab::before {
             content: '';
@@ -2821,13 +2843,14 @@
             opacity: 0;
             transform: scale(.9);
             transition: opacity .22s ease, transform .3s cubic-bezier(.34,1.56,.64,1);
+            box-shadow: 0 4px 14px rgba(255,166,42,.35), 0 0 18px rgba(255,166,42,.18);
         }
         /* 覆盖 :389-395 的渐变+白字（AA fail → 金填充 + 深墨） */
         .mode-tab.active {
             color: var(--ink-on-gold);
             font-weight: 700;
             background: transparent;
-            box-shadow: 0 4px 14px rgba(245,175,25,.32);
+            box-shadow: 0 4px 14px rgba(255,166,42,.35);
         }
         .mode-tab.active::before { opacity: 1; transform: scale(1); }
 
@@ -2864,16 +2887,17 @@
             height: 26px;
             padding: 3px;
             border-radius: 5px;
-            background: rgba(255,255,255,.045);
-            border: 1px solid rgba(255,255,255,.06);
+            background: rgba(0,0,0,.35);
+            border: 1px solid rgba(246,239,227,.08);
             overflow: hidden;
         }
-        .motif i {
+        .motif i {   /* 琥珀发光条（euphony 式自发光） */
             flex: 1;
             border-radius: 1px 1px 0 0;
             height: calc(22% + var(--p, .4) * 70%);
             background: linear-gradient(180deg, var(--gold-hi), var(--gold));
-            opacity: .85;
+            opacity: .9;
+            box-shadow: 0 0 6px rgba(255,166,42,.35);
         }
         .practice-pick:hover .motif i,
         .song-row:hover .motif i {
@@ -2906,11 +2930,12 @@
         .piano-container {
             border-radius: 14px;
             padding: 14px 30px 26px;   /* A1 白名单例外②（:183 的 20/30/30 → 14/30/26） */
+            /* 键床下缘烛光向上打（radial 烛焰光晕落在容器内壁） */
             background:
-                radial-gradient(62% 68% at 50% 108%, rgba(245,175,25,.13), transparent 68%),
-                linear-gradient(180deg, rgba(23,26,46,.55), rgba(15,16,32,.65));
-            border: 1px solid rgba(245,175,25,.1);
-            box-shadow: 0 24px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+                radial-gradient(64% 74% at 50% 110%, rgba(255,166,42,.20), transparent 70%),
+                linear-gradient(180deg, rgba(36,28,19,.6), rgba(18,17,16,.72));
+            border: 1px solid rgba(255,166,42,.18);
+            box-shadow: 0 24px 70px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05);
         }
         /* 防 skin 底版泄漏：把原 ≤768 与横屏基线的 padding 原值钉回来（v4.15/v4.17 契约） */
         @media (max-width: 768px) {
@@ -2926,8 +2951,8 @@
             left: 0; right: 0; top: -11px;
             height: 11px;
             border-radius: 4px 4px 0 0;
-            background: linear-gradient(180deg,#23222b,#121118 62%,#0b0a10);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+            background: linear-gradient(180deg,#2e2718,#1b1610 62%,#0e0c0a);
+            box-shadow: inset 0 1px 0 rgba(255,220,160,.08);
         }
         .piano::after {
             content: '';
@@ -2935,17 +2960,17 @@
             left: 0; right: 0; top: -3px;
             height: 3px;
             background: linear-gradient(180deg, var(--felt-1), var(--felt-2));
-            box-shadow: 0 1px 2px rgba(0,0,0,.5);
+            box-shadow: 0 1px 2px rgba(0,0,0,.5), 0 0 8px rgba(160,40,56,.4);
         }
         body.is-playing .piano::before,
         body.is-playing .piano::after { display: none; }
         /* 白键：象牙三层 + 高光带 + 键前唇（M9：按下=transform 下沉 2px，height 不变） */
         .key-white {
-            background: linear-gradient(180deg,#efede4 0%,var(--ivory-1) 12%,#f6f4ec 60%,var(--ivory-3) 88%,#c9c4b6 100%);
+            background: linear-gradient(180deg,#efe8d6 0%,var(--ivory-1) 12%,#f7f1e3 60%,var(--ivory-3) 88%,#c6bca5 100%);
             border: 0;
             border-radius: 0 0 5px 5px;
-            box-shadow: inset 0 2px 0 rgba(255,255,255,.65), inset -1px 0 0 rgba(0,0,0,.05),
-                        0 3px 0 var(--ivory-edge), 0 7px 12px rgba(0,0,0,.35);
+            box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset -1px 0 0 rgba(0,0,0,.05),
+                        0 3px 0 var(--ivory-edge), 0 7px 12px rgba(0,0,0,.4);
             transition: transform .14s cubic-bezier(.22,1,.36,1),
                         box-shadow .14s cubic-bezier(.22,1,.36,1), filter .14s;
         }
@@ -2954,15 +2979,15 @@
             transform: translateY(2px);
             filter: brightness(.955);
             transition-duration: 0ms;
-            box-shadow: inset 0 2px 3px rgba(0,0,0,.16), 0 1px 0 #a8a394, 0 2px 4px rgba(0,0,0,.3);
+            box-shadow: inset 0 2px 3px rgba(0,0,0,.16), 0 1px 0 #a89e86, 0 2px 4px rgba(0,0,0,.3);
         }
         /* 黑键：乌木 + 顶面斜光（背景第一层画，::after 留给目标光池）；按下沉用 transform */
         .key-black {
             background:
-                linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 9%),
+                linear-gradient(180deg, rgba(255,224,170,.16), rgba(255,224,170,0) 9%),
                 linear-gradient(180deg, var(--ebony-1) 0%, var(--ebony-2) 55%, var(--ebony-3) 100%);
-            box-shadow: inset -2px 0 2px rgba(0,0,0,.5), inset 2px 0 2px rgba(255,255,255,.05),
-                        0 5px 7px rgba(0,0,0,.5);
+            box-shadow: inset -2px 0 2px rgba(0,0,0,.5), inset 2px 0 2px rgba(255,210,140,.06),
+                        0 5px 7px rgba(0,0,0,.55);
             transition: transform .14s cubic-bezier(.22,1,.36,1),
                         box-shadow .14s cubic-bezier(.22,1,.36,1), filter .14s;
         }
@@ -2986,20 +3011,24 @@
             body.is-playing .key-black:active,
             body.is-playing .key-black.pressed { height: 62%; }           /* 同权 0,3,1 覆盖 :2223 的 calc(62% - 2px) */
         }
-        /* 标签对比度修复（旧 #aaa/#bbb/#b8870f 均 AA fail） */
-        .key-white .note-name { font-size: 11px; font-weight: 600; color: #666254; }
-        .key-black .note-name { font-size: 9px; font-weight: 600; color: #c9c9d2; }
-        .key-white.central-c::before { color: #7d5500; background: rgba(245,175,25,.25); }
+        /* 标签对比度修复（旧 #aaa/#bbb/#b8870f 均 AA fail；A 方向暖调取值 _contrast.py PASS） */
+        .key-white .note-name { font-size: 11px; font-weight: 600; color: #6d6656; }
+        .key-black .note-name { font-size: 9px; font-weight: 600; color: #d6cfc2; }
+        .key-white.central-c::before {
+            color: #7d5500;
+            background: rgba(245,175,25,.26);
+            border-color: rgba(245,175,25,.55);
+        }
         /* 键位条芯片微调（29 个断言的类名/结构不动） */
         .keymap-rail .km-label {
-            color: #b8b3a4;
-            background: rgba(255,255,255,.07);
-            border-color: rgba(255,255,255,.16);
+            color: #d9d2c4;
+            background: rgba(246,239,227,.07);
+            border-color: rgba(246,239,227,.17);
         }
         .keymap-rail .km-label.black-key {
-            color: #c9d1e4;
-            background: rgba(0,0,0,.5);
-            border-color: rgba(255,255,255,.22);
+            color: #e5ddcd;
+            background: rgba(0,0,0,.55);
+            border-color: rgba(246,239,227,.24);
         }
         /* —— M2 琴键升起：白键逐键 16ms，黑键=左侧白键序×16ms+140ms（buildPiano 先 21 白键
            后 15 黑键，nth-child 与 DOM 序一一对应）；body.is-playing 下禁用 —— */
@@ -3061,7 +3090,7 @@
             height: 26%;
             z-index: 3;
             pointer-events: none;
-            background: linear-gradient(180deg,#0e0f1c 0%,rgba(14,15,28,.55) 45%,transparent 100%);
+            background: linear-gradient(180deg,#121110 0%,rgba(18,17,16,.55) 45%,transparent 100%);
         }
         /* 判定线（保留 ::after 结构）：亮金 + 光柱 */
         .fall-lanes::after {
@@ -3111,23 +3140,27 @@
             gap: 7px;
             padding: 7px 13px;
             border-radius: 11px;
-            background: rgba(23,26,46,.66);
-            border: 1px solid var(--line-1);
+            /* 面板底部余烬渐晕（mockup .hud-prev 同构） */
+            background:
+                radial-gradient(60% 120% at 50% 130%, rgba(255,166,42,.10), transparent 70%),
+                rgba(36,28,19,.66);
+            border: 1px solid rgba(255,166,42,.16);
             -webkit-backdrop-filter: blur(10px);
             backdrop-filter: blur(10px);
             font-size: 11px;
             color: var(--ink-2);
         }
-        .play-hud b {
+        .play-hud b {   /* 读数烛金 tabular 数字 + 自发光（euphony 式） */
             font-size: 19px;
             font-weight: 800;
             font-variant-numeric: tabular-nums;
             letter-spacing: -.01em;
-            color: var(--ink-1);
+            color: var(--gold-hi);
+            text-shadow: 0 0 14px rgba(255,166,42,.35);
         }
         .play-hud .tutor-combo { color: var(--gold); }
         .play-hud .tutor-combo b { color: var(--gold); }
-        #playAcc { color: var(--good); }   /* 准确率=冷色蓝，与 Good 判定同色系 */
+        #playAcc { color: var(--good); text-shadow: 0 0 14px rgba(124,196,255,.35); }   /* 准确率=冷色蓝，与 Good 判定同色系（发光配蓝） */
         /* 进度条：4px 细轨 + 金色发光填充（保留 #tutorProgressFill 与 width 语义） */
         .tutor-progress-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); }
         .tutor-progress-bar > div {
@@ -3178,14 +3211,22 @@
         body:not(.is-playing) .key-black.pressed:not(.target)::after {
             content: '';
             position: absolute;
-            left: 6%; right: 6%; top: 12%;
-            height: 44%;
-            border-radius: 6px;
-            background: radial-gradient(60% 55% at 50% 55%, rgba(245,175,25,.55), rgba(245,175,25,0) 75%);
+            left: 50%; top: 42%;
+            width: 16px; height: 16px;
+            transform: translate(-50%,-50%);
+            border-radius: 50%;
+            /* 琥珀光圈在键面绽开（euphony 式自发光，mockup .demo-pressed::after 同构） */
+            background: rgba(255,166,42,.32);
+            box-shadow: 0 0 0 14px rgba(255,166,42,0),
+                        0 0 18px rgba(255,166,42,.55) inset,
+                        0 0 26px rgba(255,166,42,.35);
             animation: skinKeyGlow .55s ease-out;
             pointer-events: none;
         }
-        @keyframes skinKeyGlow { from { opacity: 0; } }
+        @keyframes skinKeyGlow {
+            from { opacity: 0; transform: translate(-50%,-50%) scale(.6); }
+            /* to = 终态：opacity 1 + translate(-50%,-50%) scale(1)（取自元素基值） */
+        }
         /* F1 预备拍（DOM 归 C1）：金底大数字压在舞台中央，暗晕垫底，方块可从其后穿过；
            纵向堆叠（数字在上、COUNT-IN 标签在下，与 mockup-desktop-countin 一致） */
         .count-in {
@@ -3205,7 +3246,7 @@
             left: 50%; top: 50%;
             width: 340px; height: 340px;
             transform: translate(-50%,-50%);
-            background: radial-gradient(50% 50% at 50% 50%, rgba(10,10,15,.72), rgba(10,10,15,0) 70%);
+            background: radial-gradient(50% 50% at 50% 50%, rgba(18,17,16,.72), rgba(18,17,16,0) 70%);
         }
         .count-in b {
             position: relative;
@@ -3259,7 +3300,29 @@
             transition: background .15s;
             pointer-events: none;
         }
-        .song-row:hover::before { background: rgba(245,175,25,.8); }
+        .song-row:hover::before { background: rgba(255,166,42,.85); }
+        /* 琴谱纸卡：暖米纸渐变底（顶部微烛色提亮），hover 左侧烛光呼吸 */
+        .song-row {
+            background:
+                linear-gradient(180deg, rgba(255,220,160,.05), rgba(255,220,160,0) 40%),
+                linear-gradient(180deg, rgba(34,26,17,.85), rgba(24,20,15,.9));
+            border-color: rgba(246,239,227,.08);
+        }
+        .song-row::after {   /* 顶部烫金发丝线 */
+            content: '';
+            position: absolute;
+            left: 10px; right: 10px; top: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(245,175,25,.38), transparent);
+            pointer-events: none;
+        }
+        .song-row:hover {
+            background:
+                radial-gradient(90% 120% at 12% 50%, rgba(255,166,42,.08), transparent 60%),
+                linear-gradient(180deg, rgba(38,29,19,.9), rgba(26,22,16,.94));
+            border-color: rgba(255,166,42,.3);
+            box-shadow: 0 6px 18px rgba(0,0,0,.35), 0 0 20px rgba(255,166,42,.06);
+        }
         .song-row.playing {
             border-color: rgba(245,175,25,.65);
             background: rgba(245,175,25,.12);
@@ -3314,14 +3377,14 @@
         /* §2.9 rotate-hint：玻璃层与旋转动效沿用；文案区加暗色垫底提高可读 */
         .rotate-hint-title,
         .rotate-hint-sub {
-            background: rgba(10,10,15,.55);
+            background: rgba(18,17,16,.55);
             padding: 6px 14px;
             border-radius: 10px;
         }
 
         /* ============ §2.8 设置与弹层（M15 入场；F5 结果卡天鹅绒） ============ */
         .modal {
-            background: linear-gradient(180deg, rgba(23,26,46,.92), rgba(13,14,26,.95));
+            background: linear-gradient(180deg, rgba(36,28,19,.92), rgba(19,15,11,.95));
             border-color: var(--line-1);
             transition: opacity .26s ease, transform .26s cubic-bezier(.22,1,.36,1);
         }
@@ -3351,7 +3414,7 @@
             color: var(--ink-1);
             text-align: left;
             background:
-                linear-gradient(180deg, rgba(23,26,46,.9), rgba(13,14,26,.94)),
+                linear-gradient(180deg, rgba(36,28,19,.9), rgba(19,15,11,.94)),
                 url('assets/velvet-gold.webp') center / cover no-repeat;
             border: 1px solid rgba(245,175,25,.2);
             border-radius: 14px;
@@ -3498,7 +3561,7 @@
                 font-size: 12px;
                 border-radius: 9px;
                 border: 1px solid rgba(245,175,25,.4);
-                background: rgba(10,10,15,.4);
+                background: rgba(18,17,16,.4);
                 color: #f5d08a;
             }
             /* 键床容器留白压缩（A1 白名单例外③）+ 右缘渐隐（自由/和弦/伴奏非演奏态） */
@@ -3530,7 +3593,7 @@
         /* ============ §2.10 手机横屏演奏台（键床与下落区几何零改动） ============ */
         @media (orientation: landscape) and (max-height: 520px) {
             /* 顶栏演奏中透明玻璃 */
-            body.is-playing .topbar { background: rgba(10,10,15,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+            body.is-playing .topbar { background: rgba(18,17,16,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
             .brand .mark { width: 22px; height: 22px; border-radius: 6px; }
             /* 进度条贴 topbar 下沿通栏（e2e 只断言 HUD/键床几何，进度条位置无断言） */
             body.is-playing .tutor-progress-bar {
@@ -3548,7 +3611,7 @@
                 gap: 5px;
                 padding: 3px 9px;
                 border-radius: 9px;
-                background: rgba(10,10,15,.6);
+                background: rgba(18,17,16,.6);
                 border: 1px solid var(--line-1);
                 -webkit-backdrop-filter: blur(8px);
                 backdrop-filter: blur(8px);
@@ -3614,7 +3677,7 @@
         </div>
     </nav>
 
-    <div class="app-main">
+    <main class="app-main">
         <div class="app-intro">
             <div class="app-intro-copy">
                 <div class="eyebrow">LUOYIN · PIANOFALL</div>
@@ -3871,7 +3934,7 @@
             · <a href="privacy.html">隐私说明</a>
             · 落音 PianoFall v4.23
         </footer>
-    </div>
+    </main>
 
     <div class="audio-dock" id="audioDock" hidden>
         <div class="dock-top">
@@ -5272,6 +5335,10 @@
 
         // 键盘提示条：位置按琴键真实渲染矩形写入，白键/黑键都居中。
         // 页面滚动容器变化时重建，避免百分比/像素混算导致错位。
+        // v4.23 性能（TBT）：两段式读写——先在零写入区间批量读完所有琴键矩形
+        //（强制同步布局只发生一次），再一次性生成并写入标签。原实现读一个键
+        // 写一个键（appendChild 让布局失效，下一个 getBoundingClientRect 又强制
+        // 重排），36 键串行触发 36 次同步布局。
         function buildKeymapRail() {
             const rail = document.getElementById('keymapRail');
             if (!rail) return;
@@ -5280,19 +5347,32 @@
             if (!keyHintsOn) return;
             const pianoRect = pianoEl.getBoundingClientRect();
             if (!pianoRect.width) return;
-            keyElements.forEach((el, noteId) => {
+            // 第一段：只读（els/rects/labels 三个平行数组，避免循环里造对象）
+            const els = [];
+            const rects = [];
+            const labels = [];
+            keyElements.forEach((el) => {
                 const note = el.dataset.note;
                 const octave = parseInt(el.dataset.octave, 10);
                 const offset = (octave - baseOctave) * 12 + NOTE_NAMES.indexOf(note);
                 const label = Luoyin.keyLabelForOffset(offset);
                 if (!label) return;
-                const r = el.getBoundingClientRect();
+                els.push(el);
+                rects.push(el.getBoundingClientRect());
+                labels.push(label);
+            });
+            // 第二段：只写（离屏建好 fragment，最后挂一次）
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < els.length; i++) {
+                const el = els[i];
+                const r = rects[i];
                 const span = document.createElement('span');
                 span.className = 'km-label' + (el.classList.contains('key-black') ? ' black-key' : '');
-                span.textContent = label;
+                span.textContent = labels[i];
                 span.style.left = ((r.left - pianoRect.left + r.width / 2) / pianoRect.width * 100) + '%';
-                rail.appendChild(span);
-            });
+                frag.appendChild(span);
+            }
+            rail.appendChild(frag);
         }
 
         function refreshNoteLabels() {
@@ -8056,22 +8136,55 @@
         const tutorShareBtn = document.getElementById('tutorShare');
         if (tutorShareBtn) tutorShareBtn.addEventListener('click', openShareModal);
 
+        // v4.23 性能（TBT 分片）：把启动首刷切成多个 ≤50ms 的分片。
+        // requestIdleCallback 带 timeout 兜底（页面持续忙碌时也保证每片按期执行）；
+        // 不支持 rIC 的环境回退 setTimeout。分片按数组顺序串行执行，单片抛错不
+        // 阻断后续分片（console.error 记录，同步执行时它本会中断整段初始化）。
+        function luoyinRunInitSteps(steps) {
+            let i = 0;
+            const schedule = (typeof window.requestIdleCallback === 'function')
+                ? function (cb) { window.requestIdleCallback(cb, { timeout: 100 }); }
+                : function (cb) { setTimeout(cb, 2); };
+            const runNext = function () {
+                if (i >= steps.length) return;
+                const step = steps[i];
+                i += 1;
+                try { step(); }
+                catch (e) {
+                    if (console && console.error) console.error('[luoyin] 启动分片 ' + (i - 1) + ' 失败:', e);
+                }
+                if (i < steps.length) schedule(runNext);
+            };
+            schedule(runNext);
+        }
+
         // ========== 初始化 ==========
+        // v4.23 性能（TBT 分片）：键盘构建之后的首刷原本一口气同步跑完（曲库列表、
+        // 音名标签、键位提示、难度首刷、练习精选、演奏曲目列表），单个长任务最长
+        // 可超过 100ms。现在按原顺序拆成多个分片，用 requestIdleCallback（不支持时
+        // 回退 setTimeout）逐片执行，每片保持远小于 50ms。每片执行的调用与原来
+        // 完全相同，全部跑完后最终状态与同步执行一致。normalizeSongs / buildPiano /
+        // LuoyinImport.init / window.LUOYIN 仍同步执行（e2e 与 ?quick= 入口依赖
+        // 它们立即可用）。
         normalizeSongs();
         const pbv = document.getElementById('playBackingVol');
         pbv.value = appSettings.playBackingVol;
         document.getElementById('playBackingVolValue').textContent = appSettings.playBackingVol;
         buildPiano();
-        buildSongs();
-        setNoteSystem(appSettings.noteSystem, true);
-        setKeyHints(appSettings.keyHints, true);
-        setDifficulty(appSettings.difficulty, true);
-        setCountIn(appSettings.countIn, true);   // v4.23：设置弹层预备拍开关初始态
-        syncMetroUI();                           // v4.23：节拍器按钮/BPM 显示初始态
-        buildPracticePicks();
-        wirePracticeUI();
-        buildTutorList();
-        updateRangeNote();
+        luoyinRunInitSteps([
+            function () { buildSongs(); },
+            function () { setNoteSystem(appSettings.noteSystem, true); },
+            function () { setKeyHints(appSettings.keyHints, true); },
+            // 用当前 difficultyLevel 而不是 appSettings.difficulty：?quick=novice|expert
+            // 在本同步任务里已先把难度改掉，分片晚于它执行时不得把难度改回去。
+            function () { setDifficulty(difficultyLevel, true); },
+            function () {
+                setCountIn(appSettings.countIn, true);   // v4.23：设置弹层预备拍开关初始态
+                syncMetroUI();                           // v4.23：节拍器按钮/BPM 显示初始态
+            },
+            function () { buildPracticePicks(); wirePracticeUI(); },
+            function () { buildTutorList(); updateRangeNote(); }
+        ]);
 
         LuoyinImport.init({
             ensureAudio: function () {
