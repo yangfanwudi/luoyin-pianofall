@@ -3211,22 +3211,15 @@
         body:not(.is-playing) .key-black.pressed:not(.target)::after {
             content: '';
             position: absolute;
-            left: 50%; top: 42%;
-            width: 16px; height: 16px;
-            transform: translate(-50%,-50%);
-            border-radius: 50%;
-            /* 琥珀光圈在键面绽开（euphony 式自发光，mockup .demo-pressed::after 同构） */
-            background: rgba(255,166,42,.32);
-            box-shadow: 0 0 0 14px rgba(255,166,42,0),
-                        0 0 18px rgba(255,166,42,.55) inset,
-                        0 0 26px rgba(255,166,42,.35);
+            left: 6%; right: 6%; top: 12%;
+            height: 44%;
+            border-radius: 6px;
+            /* 按键光晕：整片径向辉光在键面绽开（站长点名保留 v4.23 版手法，非圆点） */
+            background: radial-gradient(60% 55% at 50% 55%, rgba(245,175,25,.55), rgba(245,175,25,0) 75%);
             animation: skinKeyGlow .55s ease-out;
             pointer-events: none;
         }
-        @keyframes skinKeyGlow {
-            from { opacity: 0; transform: translate(-50%,-50%) scale(.6); }
-            /* to = 终态：opacity 1 + translate(-50%,-50%) scale(1)（取自元素基值） */
-        }
+        @keyframes skinKeyGlow { from { opacity: 0; } }
         /* F1 预备拍（DOM 归 C1）：金底大数字压在舞台中央，暗晕垫底，方块可从其后穿过；
            纵向堆叠（数字在上、COUNT-IN 标签在下，与 mockup-desktop-countin 一致） */
         .count-in {
@@ -4131,7 +4124,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.24
+            · 落音 PianoFall v4.24.1
         </footer>
     </main>
 
@@ -4484,7 +4477,7 @@
     <script src="js/import.js"></script>
     <script>
         // ========== 音频引擎 ==========
-        const APP_VERSION = '4.24.0'; // 与 config.js 的 Luoyin.VERSION 同步；不一致时提示清旧缓存
+        const APP_VERSION = '4.24.1'; // 与 config.js 的 Luoyin.VERSION 同步；不一致时提示清旧缓存
         let audioCtx = null;
         let masterGain = null;
         let reverbNode = null;

@@ -186,7 +186,7 @@ export async function run() {
     assert.equal(L.noteLabel('C', 4), 'C4');
   });
   check('应用版本号同步', () => {
-    assert.equal(L.VERSION, '4.24.0');
+    assert.equal(L.VERSION, '4.24.1');
   });
   check('manifest 图标存在且 maskable 已更新', () => {
     const manifest = JSON.parse(read('manifest.webmanifest'));
