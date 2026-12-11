@@ -1,7 +1,7 @@
 /* 落音 PianoFall v4.0 service worker
    目标：核心页面离线可用；Basic Pitch 等大文件首次使用后缓存。
    注意：GitHub Pages 子路径部署时必须用相对路径。 */
-const VERSION = 'luoyin-v4.24.1'; // v4.23：练习工具（预备拍/节拍器/录音棚/分段练习/成果卡）
+const VERSION = 'luoyin-v4.25.0'; // v4.25：智能扒谱 v2（节拍引擎/转写接线/跟原曲练习）；CORE 语义不变
 const CORE = [
   './',
   './index.html',

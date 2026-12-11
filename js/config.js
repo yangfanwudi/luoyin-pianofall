@@ -247,7 +247,7 @@
   function keyLabelForOffset(offset) { return codeLabel(codeForOffset(offset)); }
 
   window.Luoyin = {
-    VERSION: '4.24.1', // 与 index.html 的 APP_VERSION 同步；用于识别「新 HTML + 旧 JS」混合缓存
+    VERSION: '4.25.0', // 与 index.html 的 APP_VERSION 同步；用于识别「新 HTML + 旧 JS」混合缓存
     NOTE_NAMES: NOTE_NAMES,
     SOLFEGE: SOLFEGE,
     SOLFEGE_SIMPLE: SOLFEGE_SIMPLE,

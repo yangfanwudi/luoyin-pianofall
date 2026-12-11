@@ -8,6 +8,15 @@
    代码自写。音名单一真源仍是 Luoyin.noteToMidi，本文件不重复实现）。
    v4.24 C2：smfEncode MIDI v2 扩展（Track Name / ProgramChange / CC64
    延音踏板，全部 opt-in；MidiWriterJS 参考与署名不变）。
+   智能扒谱 v2 第一期：节拍引擎纯函数（2026-12-11 主代理原型实测修订）——
+   BP_FPS=86（Basic Pitch 输出帧率 = 22050Hz / hop 256 ≈ 86.13，取整）；
+   estimateTempoFromOnsets（起音铺 86FPS 脉冲列车 ±3 帧高斯软峰 → 60–180BPM
+   滞后窗一维自相关 → 双/半倍歧义用网格覆盖率消解：候选按最优相位折叠统计
+   压线占比，占比接近以 70–150 BPM 先验决胜 → {bpm, confidence=覆盖率×峰显著度}）、
+   estimateBeatPhaseFromOnsets（0..(60/bpm) 秒窗 10ms 步长梳状高斯打分求
+   首拍相位）、tapTempoBpm（点击间隔中位数 → BPM，截 40–240）、
+   quantizeBeats（秒→拍按真实拍点量化；替代 import.js 写死 120BPM 的
+   机械谱面，接线属下一期）。
    ============================================================ */
 (function () {
   'use strict';
@@ -778,6 +787,286 @@
     };
   }
 
+  // ============================================================
+  // 智能扒谱 v2 第一期：节拍引擎纯函数（2026-12-10）
+  // 输入是 Basic Pitch 的起音时刻（秒；帧分辨率 BP_FPS = 86 = 22050/hop256
+  // 取整，见 vendor/basic-pitch bundle 内常量 22050,Hv=256）。目标：从起音
+  // 本身估出 BPM 与首拍相位，替代 noteEventsToSong 写死 120BPM 的量化。
+  // 全部零依赖纯函数；非法入参按 E013 原则返回 null / NaN，绝不给能参与
+  // 运算的假值（error.md E013 同一纪律）。
+  // ============================================================
+
+  /** Basic Pitch 输出帧率（帧/秒）：22050Hz / hop 256 = 86.13，取整 86。 */
+  var BP_FPS = 86;
+  /** 一维自相关的滞后窗：60–180 BPM ↔ 86·(60/180)..86·(60/60) 帧。 */
+  var TEMPO_BPM_MIN = 60;
+  var TEMPO_BPM_MAX = 180;
+  /** 起音铺列车的 ±3 帧高斯软峰核（修订 a）：exp(−d²/2σ²)，σ² = 9/(2ln4) →
+   *  ±3 帧恰 0.25（峰值 1.0、±1 帧 0.857、±2 帧 0.540）。硬取整会把亚帧相位
+   *  涂抹掉——带休止的旋律原型实测从 120 跌成 60；软峰把亚帧相位信息保留在
+   *  邻近帧权重里。 */
+  var PULSE_KERNEL = [0.25, 0.5401, 0.8572, 1, 0.8572, 0.5401, 0.25];
+  /** 网格覆盖率容差（秒，修订 c）：起音距最近拍线 ≤25ms 视为压线。 */
+  var ONSET_GRID_TOL_SEC = 0.025;
+  /** 八度候选去重间隔（BPM）：×2/÷2 与主峰候选重合时不再评一遍。 */
+  var TEMPO_CAND_DEDUPE_BPM = 0.5;
+  /** 「占比接近」阈值（修订 c）：候选覆盖率差 ≤0.15 视为接近，交给先验决胜；
+   *  差距明显时覆盖率直接定夺（例：120 的 100% vs 60 的 ~53%）。 */
+  var TEMPO_COV_TIE = 0.15;
+  /** 曲速先验（修订 c）：70–150 BPM 高斯，中心 110、σ=20 → 边缘 exp(−2)≈0.135。 */
+  var TEMPO_PRIOR_CENTER = 110;
+  var TEMPO_PRIOR_SIGMA = 20;
+  /** 相位梳状打分的高斯核 σ（秒）：1 帧 11.6ms 的 ~1.7 倍。 */
+  var PHASE_SIGMA_SEC = 0.02;
+  /** 相位搜索步长（秒）：契约固定 10ms。 */
+  var PHASE_STEP_SEC = 0.01;
+  /** 量化网格默认 1/8 拍。 */
+  var QUANTIZE_GRID_DEFAULT = 0.125;
+  /** tap tempo：间隔中位数 → BPM 后的夹取范围。 */
+  var TAP_BPM_MIN = 40;
+  var TAP_BPM_MAX = 240;
+  /** 估 BPM 所需的最少有效起音数。 */
+  var TEMPO_MIN_ONSETS = 4;
+
+  /** 高斯曲速先验权重（修订 c）：候选覆盖率「占比接近」时的决胜加权。 */
+  function tempoPriorWeight(bpm) {
+    var off = (bpm - TEMPO_PRIOR_CENTER) / TEMPO_PRIOR_SIGMA;
+    return Math.exp(-0.5 * off * off);
+  }
+
+  /** 网格覆盖率（修订 c）：起音折叠到相位网格，统计距最近拍线 ≤25ms 的占比。 */
+  function gridCoverageOf(times, phaseSec, beatSec) {
+    var half = beatSec / 2;
+    var covered = 0;
+    for (var i = 0; i < times.length; i++) {
+      var d = (times[i] - phaseSec) % beatSec;
+      if (d < 0) d += beatSec;
+      if (d > half) d -= beatSec;
+      if (Math.abs(d) <= ONSET_GRID_TOL_SEC) covered++;
+    }
+    return covered / times.length;
+  }
+
+  /**
+   * 从起音时刻估计 BPM（智能扒谱 v2 第一期 · 2026-12-11 主代理原型实测修订版）。
+   * @param {number[]} onsetTimesSec 起音时刻（秒，任意顺序；自动排序、剔除非法值）
+   * @param {number} durationSec 音频总时长（秒），决定脉冲列车长度
+   * @returns {null|{bpm:number, confidence:number}}
+   *   bpm        估计曲速（60–180；候选 = 自相关主峰 BPM 及其 ×2/÷2 八度，
+   *              按网格覆盖率决胜，见 c）
+   *   confidence 网格覆盖率 × 峰显著度 (0,1]（修订 d）。峰显著度 =
+   *              主峰/(主峰+次峰) 仅作报告参考；调用方可按阈值降级
+   *              （import.js 转写路径用 0.35）。
+   *   非法入参 / 有效起音 < TEMPO_MIN_ONSETS / 时长铺不满滞后窗 → null（E013）。
+   * 算法（零依赖，纯函数；修订点按主代理 2026-12-11 原型实测标注 a–d）：
+   *   a) 软化脉冲列车：起音铺成 BP_FPS 帧率列车，每个起音在 ±3 帧内加高斯
+   *      软峰（PULSE_KERNEL：峰值 1.0、±2 帧 ≈0.54、±3 帧 =0.25）。硬取整
+   *      会把亚帧相位涂抹掉，导致带休止的旋律从 120 跌成 60（原型实测复现）；
+   *   b) 一维自相关 c[L] = Σ train[i]·train[i+L] / (nFrames − L)（按重叠长度
+   *      归一，消除长滞后重叠项变少的偏置），L ∈ 60–180 BPM 对应帧窗；
+   *      主峰滞后抛物线插值到亚帧（整数帧直接换算会吃掉 ±1.8% 曲速误差）；
+   *   c) 八度消歧用「网格覆盖率」而非滞后得分比较——自相关在周期整数倍滞后
+   *      上得分天然接近，比不动。对主峰候选及其 ×2 与 ÷2（夹回 60–180、
+   *      去重），各自用 estimateBeatPhaseFromOnsets 求最优相位，把每个起音
+   *      折叠到该 BPM 的网格，统计「距网格线 ≤25ms 的起音占比」；占比接近
+   *      （差 ≤ TEMPO_COV_TIE）时取 70–150 BPM 先验加权（中心 110，高斯
+   *      权重）。例：起音全部间隔 0.5s 时，120 BPM 覆盖率 100%、60 BPM 仅
+   *      ~53% → 取 120（朴素滞后得分法实测判错）；
+   *   d) confidence = 胜出候选的网格覆盖率 × 峰显著度（主峰/(主峰+次峰)，
+   *      次峰 = 主峰 ±1 帧之外的最大相关值——匀速周期列车在整倍数滞后上
+   *      次峰≈主峰，显著度 ~0.5，匀速/随机的判别力主要来自覆盖率项）。
+   */
+  function estimateTempoFromOnsets(onsetTimesSec, durationSec) {
+    if (!onsetTimesSec || typeof onsetTimesSec.length !== 'number') return null;
+    if (typeof durationSec !== 'number' || !isFinite(durationSec) || durationSec <= 0) return null;
+    var times = [];
+    for (var i = 0; i < onsetTimesSec.length; i++) {
+      var t = onsetTimesSec[i];
+      if (typeof t === 'number' && isFinite(t) && t >= 0 && t < durationSec) times.push(t);
+    }
+    if (times.length < TEMPO_MIN_ONSETS) return null;
+    times.sort(function (a, b) { return a - b; });
+
+    var lagMin = Math.round(BP_FPS * 60 / TEMPO_BPM_MAX);   // 180 BPM → 29 帧
+    var lagMax = Math.round(BP_FPS * 60 / TEMPO_BPM_MIN);   // 60 BPM → 86 帧
+    var nFrames = Math.ceil(durationSec * BP_FPS);
+    if (nFrames < lagMin + 8) return null;                  // 太短：连滞后窗都铺不满
+    if (lagMax > nFrames - 4) lagMax = nFrames - 4;
+    if (lagMax < lagMin) return null;
+
+    // a) 脉冲列车 + ±3 帧高斯软峰（PULSE_KERNEL）
+    var train = new Float32Array(nFrames);
+    for (var o = 0; o < times.length; o++) {
+      var f = Math.round(times[o] * BP_FPS);
+      for (var d = -3; d <= 3; d++) {
+        var p = f + d;
+        if (p >= 0 && p < nFrames) train[p] += PULSE_KERNEL[d + 3];
+      }
+    }
+
+    // ② 滞后窗内一维自相关（按重叠长度归一）
+    var nLags = lagMax - lagMin + 1;
+    var corr = new Array(nLags);
+    for (var L = lagMin; L <= lagMax; L++) {
+      var sum = 0;
+      for (var j = 0; j + L < nFrames; j++) sum += train[j] * train[j + L];
+      corr[L - lagMin] = sum / (nFrames - L);
+    }
+
+    // 主峰（并列取更小滞后 = 更快 BPM；八度歧义由网格覆盖率纠偏）
+    var peakIdx = 0;
+    for (var k = 1; k < nLags; k++) if (corr[k] > corr[peakIdx]) peakIdx = k;
+    var L0 = lagMin + peakIdx;
+    var peakVal = corr[peakIdx];
+    if (!(peakVal > 0)) return null;                        // 全零曲线：无周期可估
+
+    // ③ 抛物线插值细化滞后（denom ≥ 0 说明不是可插值的峰顶形状，不插）
+    var lagFrac = L0;
+    if (peakIdx > 0 && peakIdx < nLags - 1) {
+      var denom = corr[peakIdx - 1] - 2 * peakVal + corr[peakIdx + 1];
+      if (denom < 0) lagFrac = L0 + 0.5 * (corr[peakIdx - 1] - corr[peakIdx + 1]) / denom;
+    }
+
+    var bpmPrimary = 60 * BP_FPS / lagFrac;
+
+    // c) 八度消歧（网格覆盖率，修订 c）：候选 = 主峰 BPM 及其 ×2 / ÷2
+    var cands = [];
+    var addCand = function (bpm) {
+      if (!(bpm >= TEMPO_BPM_MIN && bpm <= TEMPO_BPM_MAX)) return;
+      for (var q = 0; q < cands.length; q++) {
+        if (Math.abs(cands[q].bpm - bpm) < TEMPO_CAND_DEDUPE_BPM) return;
+      }
+      cands.push({ bpm: bpm, cov: 0 });
+    };
+    addCand(bpmPrimary);
+    addCand(bpmPrimary * 2);
+    addCand(bpmPrimary / 2);
+    if (!cands.length) return null;
+    var maxCov = 0;
+    for (var q2 = 0; q2 < cands.length; q2++) {
+      var beatSec = 60 / cands[q2].bpm;
+      var phase = estimateBeatPhaseFromOnsets(times, cands[q2].bpm, durationSec);
+      cands[q2].cov = isFinite(phase) ? gridCoverageOf(times, phase, beatSec) : 0;
+      if (cands[q2].cov > maxCov) maxCov = cands[q2].cov;
+    }
+    // 占比接近（差 ≤ TEMPO_COV_TIE）才进先验决胜；差距明显时覆盖率直接定夺
+    var best = -1, bestScore = -1;
+    for (var q3 = 0; q3 < cands.length; q3++) {
+      if (cands[q3].cov < maxCov - TEMPO_COV_TIE) continue;
+      var score = cands[q3].cov * tempoPriorWeight(cands[q3].bpm);
+      if (score > bestScore) { bestScore = score; best = q3; }
+    }
+    if (best < 0) {   // 理论不可达（最高覆盖率候选总在决胜集内）；护栏兜底
+      for (var q4 = 0; q4 < cands.length; q4++) {
+        if (best < 0 || cands[q4].cov > cands[best].cov) best = q4;
+      }
+    }
+
+    // d) confidence = 网格覆盖率 × 峰显著度（主峰/(主峰+次峰)，次峰 = 主峰
+    //    ±1 帧之外的最大相关值）
+    var second = 0;
+    for (var s = 0; s < nLags; s++) {
+      if (s > peakIdx - 2 && s < peakIdx + 2) continue;
+      if (corr[s] > second) second = corr[s];
+    }
+    var prominence = second > 0 ? peakVal / (peakVal + second) : 1;
+    var confidence = cands[best].cov * prominence;
+    if (!(confidence > 0)) confidence = 0;
+    if (confidence > 1) confidence = 1;
+    return { bpm: cands[best].bpm, confidence: confidence };
+  }
+
+  /**
+   * 从起音时刻估计首拍相位（智能扒谱 v2 第一期）。
+   * 在 [0, 60/bpm) 秒窗内以 10ms 步长梳状打分：每个候选相位把整条时间轴
+   * 梳成间隔 60/bpm 的拍点序列，对每个起音取到最近拍点的带符号距离 d
+   * （模运算折回半拍内），累加高斯核 exp(−d²/2σ²)（σ = PHASE_SIGMA_SEC），
+   * 总分最高的相位即首拍相位。
+   * @param {number[]} onsetTimesSec 起音时刻（秒）
+   * @param {number} bpm 拍速（estimateTempoFromOnsets 的产出）
+   * @param {number} durationSec 音频时长（秒）；超出范围的起音不计
+   * @returns {number} 相位（秒，∈ [0, 60/bpm)）；非法入参 / 无有效起音 → NaN（E013）。
+   */
+  function estimateBeatPhaseFromOnsets(onsetTimesSec, bpm, durationSec) {
+    if (!onsetTimesSec || typeof onsetTimesSec.length !== 'number') return NaN;
+    if (typeof bpm !== 'number' || !isFinite(bpm) || bpm <= 0) return NaN;
+    if (typeof durationSec !== 'number' || !isFinite(durationSec) || durationSec <= 0) return NaN;
+    var beatSec = 60 / bpm;
+    var sigma2 = 2 * PHASE_SIGMA_SEC * PHASE_SIGMA_SEC;
+    var count = 0;
+    for (var v = 0; v < onsetTimesSec.length; v++) {
+      var tv = onsetTimesSec[v];
+      if (typeof tv === 'number' && isFinite(tv) && tv >= 0 && tv < durationSec) count++;
+    }
+    if (!count) return NaN;
+    var best = 0, bestScore = -1;
+    for (var p = 0; p < beatSec; p += PHASE_STEP_SEC) {
+      var score = 0;
+      for (var i = 0; i < onsetTimesSec.length; i++) {
+        var t = onsetTimesSec[i];
+        if (typeof t !== 'number' || !isFinite(t) || t < 0 || t >= durationSec) continue;
+        var d = (t - p) % beatSec;
+        if (d < 0) d += beatSec;
+        if (d > beatSec / 2) d -= beatSec;
+        score += Math.exp(-d * d / sigma2);
+      }
+      if (score > bestScore) { bestScore = score; best = p; }
+    }
+    return best;
+  }
+
+  /**
+   * tap tempo：点击间隔（毫秒）→ BPM（智能扒谱 v2 第一期）。
+   * 有效间隔（有限、>0）不足 3 个 → NaN；取中位数（偶数个取中间两值均值）
+   * 换算 60000/median，结果夹在 [40, 240]。
+   * @param {number[]} intervalsMs 相邻两次点击的间隔毫秒数
+   * @returns {number}
+   */
+  function tapTempoBpm(intervalsMs) {
+    var vals = [];
+    if (intervalsMs && typeof intervalsMs.length === 'number') {
+      for (var i = 0; i < intervalsMs.length; i++) {
+        var v = intervalsMs[i];
+        if (typeof v === 'number' && isFinite(v) && v > 0) vals.push(v);
+      }
+    }
+    if (vals.length < 3) return NaN;
+    vals.sort(function (a, b) { return a - b; });
+    var mid = vals.length >> 1;
+    var median = (vals.length % 2) ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+    if (!(median > 0)) return NaN;
+    var bpm = 60000 / median;
+    if (bpm > TAP_BPM_MAX) bpm = TAP_BPM_MAX;
+    if (bpm < TAP_BPM_MIN) bpm = TAP_BPM_MIN;
+    return bpm;
+  }
+
+  /**
+   * 按真实拍点量化秒区间 → 拍区间（智能扒谱 v2 第一期）。
+   * 秒→拍：beat(t) = (t − phaseSec) × bpm / 60；startBeat 向下取整到 grid 的
+   * 倍数、endBeat 向上取整到 grid 的倍数；区间最小时值 1×grid
+   * （end > start 时 ceil−floor ≥ 1 恒成立，该护栏只防浮点异常）。
+   * @param {number} startSec 区间起点（秒）
+   * @param {number} endSec 区间终点（秒，> startSec）
+   * @param {number} bpm 拍速
+   * @param {number} phaseSec 首拍相位（estimateBeatPhaseFromOnsets 的产出）
+   * @param {number} [grid] 量化网格（拍，默认 1/8 = 0.125；传入非法值回退默认）
+   * @returns {null|{startBeat:number, endBeat:number}} 非法入参 → null（E013）
+   */
+  function quantizeBeats(startSec, endSec, bpm, phaseSec, grid) {
+    if (typeof startSec !== 'number' || !isFinite(startSec)) return null;
+    if (typeof endSec !== 'number' || !isFinite(endSec) || endSec <= startSec) return null;
+    if (typeof bpm !== 'number' || !isFinite(bpm) || bpm <= 0) return null;
+    if (typeof phaseSec !== 'number' || !isFinite(phaseSec)) return null;
+    var g = QUANTIZE_GRID_DEFAULT;
+    if (typeof grid === 'number' && isFinite(grid) && grid > 0) g = grid;
+    var toBeat = bpm / 60;
+    var startBeat = Math.floor((startSec - phaseSec) * toBeat / g) * g;
+    var endBeat = Math.ceil((endSec - phaseSec) * toBeat / g) * g;
+    if (endBeat - startBeat < g) endBeat = startBeat + g;
+    return { startBeat: startBeat, endBeat: endBeat };
+  }
+
   var api = {
     countInPlan: countInPlan,
     smfEncode: smfEncode,
@@ -794,6 +1083,11 @@
     detectSilenceBounds: detectSilenceBounds,
     sliceBuffer: sliceBuffer,
     processTakeAudio: processTakeAudio,
+    BP_FPS: BP_FPS,
+    estimateTempoFromOnsets: estimateTempoFromOnsets,
+    estimateBeatPhaseFromOnsets: estimateBeatPhaseFromOnsets,
+    tapTempoBpm: tapTempoBpm,
+    quantizeBeats: quantizeBeats,
     TAKES_MAX: TAKES_MAX
   };
 

@@ -2037,6 +2037,24 @@
 
         .import-result b { color: var(--accent-1); }
 
+        /* 扒谱结果面板（智能扒谱 v2 第二期）：BPM 微调行 + 动作排；提示行复用 .import-status */
+        .transcribe-metrics {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.72);
+        }
+        .transcribe-bpm-value {
+            color: var(--accent-1);
+            font-size: 14px;
+            font-weight: 600;
+            min-width: 56px;
+            text-align: center;
+        }
+        .transcribe-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
         /* 音频播放器 Dock */
         .audio-dock {
             position: fixed;
@@ -4124,7 +4142,7 @@
             <a href="https://github.com/yangfanwudi/luoyin-pianofall" target="_blank" rel="noopener">GitHub 开源</a>
             · <a href="about.html">关于</a>
             · <a href="privacy.html">隐私说明</a>
-            · 落音 PianoFall v4.24.1
+            · 落音 PianoFall v4.25.0
         </footer>
     </main>
 
@@ -4361,7 +4379,22 @@
                 <input type="file" id="transcribeFileInput" accept="audio/*" hidden>
                 <div class="progress" id="transcribeProgress" hidden><div></div></div>
                 <div class="import-status" id="transcribeStatus"></div>
-                <div class="import-result" id="transcribeResult" hidden></div>
+                <div class="import-result" id="transcribeResult" hidden>
+                    <div class="transcribe-metrics">
+                        <span>识别 BPM</span>
+                        <button class="btn" id="transcribeBpmDown" type="button" aria-label="BPM 减 1">-1</button>
+                        <span class="transcribe-bpm-value" id="transcribeBpmValue">—</span>
+                        <button class="btn" id="transcribeBpmUp" type="button" aria-label="BPM 加 1">+1</button>
+                    </div>
+                    <div class="transcribe-actions">
+                        <button class="btn" id="transcribePreviewBtn" type="button">♪ 试听旋律</button>
+                        <button class="btn" id="transcribeTapBtn" type="button">跟着音乐点拍</button>
+                        <button class="btn btn-primary" id="transcribeStartBtn" type="button">▶ 开始练习扒谱</button>
+                        <button class="btn" id="transcribeAddBtn" type="button">加入曲库</button>
+                        <button class="btn" id="transcribeFollowBtn" type="button" disabled title="第三期上线后可用">▶ 跟原曲练习</button>
+                    </div>
+                    <div class="import-status" id="transcribeHint"></div>
+                </div>
                 <p class="import-note">基于 Spotify Basic Pitch（Apache-2.0）。识别对独奏/清唱较好，复杂混音会不准；只提取主旋律。首次使用需要加载约 1MB 模型。</p>
             </div>
 
@@ -4477,7 +4510,7 @@
     <script src="js/import.js"></script>
     <script>
         // ========== 音频引擎 ==========
-        const APP_VERSION = '4.24.1'; // 与 config.js 的 Luoyin.VERSION 同步；不一致时提示清旧缓存
+        const APP_VERSION = '4.25.0'; // 与 config.js 的 Luoyin.VERSION 同步；不一致时提示清旧缓存
         let audioCtx = null;
         let masterGain = null;
         let reverbNode = null;
@@ -7412,7 +7445,43 @@
         }
 
         // 统一的停止入口：切换模式 / 停止伴奏 / 停止曲目 / 退出练习都必须走这里
+        // ============================================================
+        // 智能扒谱 v2 第三期：跟原曲练习（谱面拍位由媒体时钟驱动）
+        // play.followAudio = { phaseSec, rate, el, onEnded }：
+        //   - 谱面第 0 拍 ↔ 媒体 beat0AudioSec（扒谱时记录的相位网格原点）；
+        //   - play.beatMs = song.tempo / rate（墙钟每拍）与自走时钟同一公式，
+        //     ev.time 仍是 audioCtx 绝对时间，renderFrame 每帧把整条时间轴
+        //     向「媒体一致时刻」平移（|delta| > 0.03s 才动，阈值内不抖动）：
+        //     媒体领先 → 谱面前移追上；媒体暂停 → delta 持续变负、ev.time 持续
+        //     后移，方块 dt 恒定即「谱面暂停」，恢复播放自动回位（无新增状态机）；
+        //   - 无音频（followAudio 为 null）时维持原自走时钟，一行不多走。
+        // ============================================================
+        function setAudioDockRateHidden(hidden) {
+            // 跟原曲态隐藏伴奏速度滑杆，避免与演奏速率（#playRateSlider）双速率混淆
+            ['audioDockRate', 'audioDockRateValue'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.hidden = hidden;
+            });
+            const label = document.querySelector('label[for="audioDockRate"]');
+            if (label) label.hidden = hidden;
+        }
+
+        function teardownFollowAudio() {
+            if (!play || !play.followAudio) return;
+            const fa = play.followAudio;
+            play.followAudio = null;
+            if (fa.onEnded) fa.el.removeEventListener('ended', fa.onEnded);
+            try { fa.el.pause(); } catch (e) { /* 已停止的媒体 pause 无害 */ }
+            const dockRate = document.getElementById('audioDockRate');
+            if (dockRate) {
+                try { fa.el.playbackRate = parseInt(dockRate.value, 10) / 100; } catch (e) { /* 恢复伴奏滑杆速率 */ }
+            }
+            setAudioDockRateHidden(false);
+        }
+
         function stopAll() {
+            // 智能扒谱 v2 第三期：退出/切换即收跟原曲（幂等：无 followAudio 直接返回）
+            teardownFollowAudio();
             // 曲目演示
             if (songTimeout) {
                 clearTimeout(songTimeout);
@@ -7967,6 +8036,22 @@
             if (!play.active) return;
             play.raf = requestAnimationFrame(renderFrame);
             const now = audioCtx.currentTime;
+            // 智能扒谱 v2 第三期：跟原曲——把谱面时间轴向「媒体一致时刻」整体
+            // 平移。delta = W(b) − Wm(b) 与拍号 b 无关（推导见 stopAll 上方注释
+            // 块）：W(b)=play.startTime+b·beatMs/1000，Wm(b)=now+(M(b)−m)/rate，
+            // M(b)=phaseSec+b·song.tempo/1000。|delta|≤0.03s 不动（阈值内不抖）；
+            // 媒体暂停时 m 冻结、now 前进 → delta 持续为负、ev.time 持续后移，
+            // 方块 dt 恒定 = 谱面暂停（判定/曲终随之冻结），恢复播放自动回位。
+            if (play.followAudio) {
+                const m = play.followAudio.el.currentTime;
+                const delta = play.startTime - now + (m - play.followAudio.phaseSec) / play.followAudio.rate;
+                if (delta > 0.03 || delta < -0.03) {
+                    play.startTime -= delta;
+                    for (const ev of play.events) ev.time -= delta;
+                    for (const s of play.support) s.time -= delta;
+                    if (play.countIn) play.countIn.start -= delta;
+                }
+            }
             // v4.23 F1：预备拍数字换字与收尾（零新增定时器，跟随既有 rAF）
             if (play.countIn) updateCountIn(now);
             let nextTarget = null;
@@ -8653,7 +8738,8 @@
                 offsets: [],                        // v4.23 F5：命中偏移（带符号秒）
                 segStartBeat: 0, segEndBeat: 0,     // v4.23 F4：分段范围（无 opts = 0..全曲）
                 loop: false, loopCount: 0, loopGen: 0, loopA: null,
-                beatTotalFull: 0, eventsAll: []
+                beatTotalFull: 0, eventsAll: [],
+                followAudio: null                   // v4.25 跟原曲：{phaseSec, rate, el, onEnded}；null = 自走时钟
             };
             // 时间轴：休止符占节拍但不生成方块；只铺一遍，不自动重复
             let beat = 0;
@@ -8673,13 +8759,38 @@
             play.eventsAll = play.events.slice();
             // 起点 = 现在 + 预备量：方块从层顶落到判定线正好用掉 PLAY_LEAD
             play.startTime = audioCtx.currentTime + PLAY_LEAD + 0.4;
+            // 智能扒谱 v2 第三期：跟原曲练习（opts.followOriginal）。在此刻挂上
+            // 媒体（音频 dock 的同一 <audio>），谱面第 0 拍 ↔ beat0AudioSec；
+            // 预备期媒体先播相位前的一段（钳 0）。play() 被自动播放策略拒绝时
+            // 降级为自走时钟（followAudio 置 null），练习照常不中断。
+            if (opts && opts.followOriginal && isFinite(song.beat0AudioSec)) {
+                const mediaEl = document.getElementById('importedAudio');
+                if (mediaEl && mediaEl.src) {
+                    const fa = { phaseSec: song.beat0AudioSec, rate: rate, el: mediaEl, onEnded: null };
+                    play.followAudio = fa;
+                    const preRoll = (play.startTime - audioCtx.currentTime) * rate;
+                    try {
+                        mediaEl.currentTime = Math.max(0, fa.phaseSec - preRoll);
+                        mediaEl.playbackRate = rate;
+                        if ('preservesPitch' in mediaEl) mediaEl.preservesPitch = true;   // 变速不变调（既有口径显式保持）
+                        const p = mediaEl.play();
+                        if (p && p.catch) p.catch(() => { play.followAudio = null; setAudioDockRateHidden(false); });
+                    } catch (e) {
+                        play.followAudio = null;
+                        setAudioDockRateHidden(false);
+                    }
+                    fa.onEnded = () => { if (play.active && play.followAudio) finishPlay(); };
+                    mediaEl.addEventListener('ended', fa.onEnded);
+                }
+            }
+            setAudioDockRateHidden(!!play.followAudio);
             // v4.23 F1 预备拍：与曲速对齐的 4·3·2·1（慢拍减为 2·1）。
             // 时序铁律（spec §4 F1）：对 startTime 的推迟必须发生在下方
             // events 逐条定时与 buildSupport 之前——放在其后事件/支持表全按旧
             // startTime 铺，数字与 click 全部错位。
             play.countIn = null;
             const planFn = window.LuoyinPractice && window.LuoyinPractice.countInPlan;
-            const plan = (appSettings.countIn && play.beatMs > 0 && planFn) ? planFn(play.beatMs / 1000) : null;
+            const plan = (appSettings.countIn && play.beatMs > 0 && planFn && !play.followAudio) ? planFn(play.beatMs / 1000) : null;
             if (plan && plan.beats >= 2 && plan.duration > 0) {
                 const countStart = Math.max(audioCtx.currentTime + 0.35, play.startTime - plan.duration - 0.35);
                 if (countStart + plan.duration + 0.15 > play.startTime) {
@@ -8906,6 +9017,9 @@
             play.active = false;
             play.loop = false;
             play.loopA = null;
+            // 智能扒谱 v2 第三期：跟原曲曲终（媒体 ended 或谱面到点）即收媒体、
+            // 卸监听、恢复伴奏速度滑杆
+            teardownFollowAudio();
             if (play.raf) cancelAnimationFrame(play.raf);
             if (play.schedulerTimer) clearTimeout(play.schedulerTimer);
             play.schedulerTimer = null;
@@ -9008,7 +9122,8 @@
                 offsets: [],                       // v4.23 F5：与 startGuide 同形（漏一处首次命中即 TypeError）
                 segStartBeat: 0, segEndBeat: 0,    // v4.23 F4：循环状态随新 play 对象天然清空
                 loop: false, loopCount: 0, loopGen: 0, loopA: null,
-                beatTotalFull: 0, eventsAll: []
+                beatTotalFull: 0, eventsAll: [],
+                followAudio: null                  // v4.25 跟原曲：与 startGuide 同形
             };
             // v4.23 F4/F5：进度条 A/B 刻度与从错处再练信息一并收掉
             clearLoopMarkers();
@@ -9493,6 +9608,12 @@
                 closeAllModals();
                 setMode('tutor');
                 startGuide(index);
+            },
+            // 智能扒谱 v2 第三期：跟原曲练习（谱面拍位由媒体时钟驱动，startGuide 内挂 followAudio）
+            startSongFollow: function (index) {
+                closeAllModals();
+                setMode('tutor');
+                startGuide(index, { followOriginal: true });
             }
         });
 
@@ -9529,6 +9650,13 @@
                         segEndBeat: play.segEndBeat || 0,
                         loop: !!play.loop,
                         loopCount: play.loopCount || 0,
+                        // v4.25 跟原曲只读字段（e2e/自动化断言）
+                        followOriginal: !!play.followAudio,
+                        followAudio: play.followAudio ? {
+                            phaseSec: play.followAudio.phaseSec,
+                            rate: play.followAudio.rate,
+                            mediaTime: play.followAudio.el.currentTime
+                        } : null,
                         events: play.events.map(e => ({ note: e.note, octave: e.octave, playOctave: e.playOctave, beat: e.beat, time: e.time, judged: e.judged })),
                         accompEvs: play.support.filter(e => e.kind === 'accomp')
                             .map(e => ({ note: e.note, octave: e.octave, time: e.time, dur: e.dur }))
@@ -9710,6 +9838,26 @@
         document.getElementById('playRateSlider').addEventListener('input', (e) => {
             document.getElementById('playRateValue').textContent = e.target.value + '%';
             Luoyin.saveSettings({ playRate: parseInt(e.target.value, 10) });
+            // 智能扒谱 v2 第三期：跟原曲时同步媒体速率，并把谱面按「当前媒体位置
+            // 对应同一墙钟位置」重锚（新速率下 ev.time 全量重排；支持表按新节拍
+            // 重建并丢弃过去时刻）。扒谱曲 harmony 为空 → 支持表本就为空。
+            if (play.active && play.followAudio) {
+                const fa = play.followAudio;
+                const r = parseInt(e.target.value, 10) / 100;
+                const song = SONGS[play.songIndex];
+                if (!song || !isFinite(song.tempo) || song.tempo <= 0) return;
+                fa.rate = r;
+                fa.el.playbackRate = r;
+                if ('preservesPitch' in fa.el) fa.el.preservesPitch = true;   // 变速不变调（既有口径显式保持）
+                const wallNow = audioCtx.currentTime;
+                const m = fa.el.currentTime;
+                const seg = play.segStartBeat || 0;
+                play.beatMs = song.tempo / r;
+                play.startTime = wallNow + (fa.phaseSec - m) / r;
+                play.events.forEach(ev => { ev.time = play.startTime + (ev.beat - seg) * play.beatMs / 1000; });
+                play.support = buildSupport(song, play.beatMs, play.startTime - seg * play.beatMs / 1000, play.beatTotalFull)
+                    .filter(s => s.time >= wallNow - 0.02);
+            }
         });
 
         document.getElementById('ghostToggle').addEventListener('click', () => {

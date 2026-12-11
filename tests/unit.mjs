@@ -36,9 +36,10 @@ function loadSongs(Luoyin) {
   return context.__SONGS;
 }
 
-function loadImport(Luoyin) {
+function loadImport(Luoyin, practiceTools) {
   const context = {
-    window: {},
+    // 智能扒谱 v2 第二期：noteEventsToSong 运行时按调用读取 window.LuoyinPractice（第一期节拍引擎）
+    window: practiceTools ? { LuoyinPractice: practiceTools } : {},
     Luoyin,
     console,
     setTimeout,
@@ -186,7 +187,7 @@ export async function run() {
     assert.equal(L.noteLabel('C', 4), 'C4');
   });
   check('应用版本号同步', () => {
-    assert.equal(L.VERSION, '4.24.1');
+    assert.equal(L.VERSION, '4.25.0');
   });
   check('manifest 图标存在且 maskable 已更新', () => {
     const manifest = JSON.parse(read('manifest.webmanifest'));
@@ -672,6 +673,226 @@ export async function run() {
     assert.equal(PT.sliceBuffer(null, 0, 1), null);
   });
 
+  // ---------- 智能扒谱 v2 第一期：节拍引擎纯函数（js/practice-tools.js） ----------
+  // 用例直接构造合成起音数组（不需要音频文件）；Math.random 允许用于随机列车。
+  check('BP_FPS=86 与节拍引擎非法入参契约（E013：null/NaN，不给假值）', () => {
+    assert.equal(PT.BP_FPS, 86);
+    assert.equal(PT.estimateTempoFromOnsets(null, 20), null);
+    assert.equal(PT.estimateTempoFromOnsets([], 20), null);
+    assert.equal(PT.estimateTempoFromOnsets([0, 0.5, NaN, 1.5], 21), null, '有效起音 <4 → null');
+    assert.equal(PT.estimateTempoFromOnsets([0, 0.5, 1, 1.5], 0), null, 'duration 非法 → null');
+    assert.ok(Number.isNaN(PT.estimateBeatPhaseFromOnsets([], 120, 20)), '无有效起音 → NaN');
+    assert.ok(Number.isNaN(PT.estimateBeatPhaseFromOnsets([0.5, 1.5], 0, 20)), 'bpm 非法 → NaN');
+    assert.ok(Number.isNaN(PT.estimateBeatPhaseFromOnsets([0.5, 1.5], 120, 0)), 'duration 非法 → NaN');
+    assert.equal(PT.quantizeBeats(0, 1, 0, 0), null, 'bpm 非法 → null');
+    assert.equal(PT.quantizeBeats(NaN, 1, 120, 0), null);
+    assert.equal(PT.quantizeBeats(1, 0.9, 120, 0), null, 'end ≤ start → null');
+    assert.equal(PT.quantizeBeats(0, 1, 120, NaN), null, 'phase 非法 → null');
+    assert.ok(Number.isNaN(PT.tapTempoBpm([])));
+    assert.ok(Number.isNaN(PT.tapTempoBpm(null)));
+    assert.ok(Number.isNaN(PT.tapTempoBpm([500])), '不足 3 个间隔 → NaN');
+    assert.ok(Number.isNaN(PT.tapTempoBpm([500, NaN, 500])), '非有限间隔过滤后不足 3 → NaN');
+  });
+  check('estimateTempoFromOnsets：120BPM 匀速起音估出 120±2 且高置信', () => {
+    const onsets = [];
+    for (let k = 0; k <= 40; k++) onsets.push(k * 0.5);   // 0..20s，每 0.5s 一拍
+    const r = PT.estimateTempoFromOnsets(onsets, 21);
+    assert.ok(r, '返回估计');
+    assert.ok(r.bpm >= 118 && r.bpm <= 122, 'bpm=' + r.bpm);
+    // 修订 d（2026-12-11）：confidence = 网格覆盖率(1.0) × 峰显著度(~0.5——
+    // 匀速周期列车在整倍数滞后上次峰≈主峰) → ~0.5；阈值对齐修订语义，
+    // 高于 import.js 的 0.35 低置信回落线。
+    assert.ok(r.confidence >= 0.4 && r.confidence <= 1, 'confidence=' + r.confidence);
+  });
+  check('estimateTempoFromOnsets：90BPM 匀速起音估出 90±2（57/58 帧交替容忍）', () => {
+    const onsets = [];
+    for (let k = 0; k <= 30; k++) onsets.push(k * (2 / 3)); // 0..20s，每 2/3s 一拍
+    const r = PT.estimateTempoFromOnsets(onsets, 21);
+    assert.ok(r, '返回估计');
+    assert.ok(r.bpm >= 88 && r.bpm <= 92, 'bpm=' + r.bpm);
+  });
+  check('estimateTempoFromOnsets：150BPM 匀速起音估出 150±2（34/35 帧交替容忍）', () => {
+    const onsets = [];
+    for (let k = 0; k <= 50; k++) onsets.push(k * 0.4);   // 0..20s，每 0.4s 一拍
+    const r = PT.estimateTempoFromOnsets(onsets, 21);
+    assert.ok(r, '返回估计');
+    assert.ok(r.bpm >= 148 && r.bpm <= 152, 'bpm=' + r.bpm);
+  });
+  check('estimateTempoFromOnsets：八度反例（0.25 相位带休止）网格覆盖率仍判 120±2、相位 0.25±0.03', () => {
+    // 2026-12-11 主代理原型实测踩坑：硬取整脉冲 + 按滞后得分消歧的朴素版会把
+    // 这种带休止的旋律跌成 60；网格覆盖率法必须仍判 120（120 覆盖率 100%
+    // vs 60 仅 ~53%），且相位锚在 0.25。
+    const onsets = [];
+    for (let i = 0; i < 8; i++) onsets.push(0.25 + i * 0.5);   // 0.25..3.75
+    for (let i = 0; i < 6; i++) onsets.push(4.25 + i * 0.5);   // 0.5s 间歇后 4.25..6.75
+    for (let i = 0; i < 5; i++) onsets.push(7.75 + i * 0.5);   // 1s 间歇后 7.75..9.75
+    const r = PT.estimateTempoFromOnsets(onsets, 10.5);
+    assert.ok(r, '返回估计');
+    assert.ok(r.bpm >= 118 && r.bpm <= 122, 'bpm=' + r.bpm + '（朴素法跌成 60）');
+    const phase = PT.estimateBeatPhaseFromOnsets(onsets, r.bpm, 10.5);
+    assert.ok(Math.abs(phase - 0.25) <= 0.03, 'phase=' + phase);
+  });
+  check('estimateBeatPhaseFromOnsets：相位 +0.23s 的列车误差 ≤0.03s', () => {
+    const onsets = [];
+    for (let k = 0; k < 40; k++) onsets.push(0.23 + k * 0.5);
+    const phase = PT.estimateBeatPhaseFromOnsets(onsets, 120, 20.5);
+    assert.ok(Math.abs(phase - 0.23) <= 0.03, 'phase=' + phase);
+  });
+  check('estimateTempoFromOnsets：confidence 匀速列车显著高于随机列车', () => {
+    const onsets = [];
+    for (let k = 0; k <= 40; k++) onsets.push(k * 0.5);
+    const uni = PT.estimateTempoFromOnsets(onsets, 21);
+    // 5 次随机列车取最高置信，避免单次偶然高企（随机列车各次 bpm 亦无意义）
+    let maxRand = 0;
+    for (let trial = 0; trial < 5; trial++) {
+      const rand = [];
+      for (let k = 0; k < 40; k++) rand.push(Math.random() * 20);
+      const r = PT.estimateTempoFromOnsets(rand, 21);
+      if (r && r.confidence > maxRand) maxRand = r.confidence;
+    }
+    assert.ok(uni.confidence > maxRand + 0.2, '匀速 ' + uni.confidence + ' vs 随机max ' + maxRand);
+  });
+  check('tapTempoBpm：[500,500,500]→120，夹取 40–240', () => {
+    assert.equal(PT.tapTempoBpm([500, 500, 500]), 120);
+    assert.equal(PT.tapTempoBpm([300, 300, 300]), 200, '60000/300=200 在范围内不夹');
+    assert.equal(PT.tapTempoBpm([150, 150, 150]), 240, '400 → 上夹 240');
+    assert.equal(PT.tapTempoBpm([2500, 2500, 2500]), 40, '24 → 下夹 40');
+  });
+  check('tapTempoBpm：[480,520,500] 走中位数路径 → 120', () => {
+    assert.equal(PT.tapTempoBpm([480, 520, 500]), 120);
+    assert.ok(Math.abs(PT.tapTempoBpm([600, 500, 480, 520]) - 60000 / 510) < 1e-6,
+      '偶数个取中间两值均值：60000/510');
+  });
+  check('quantizeBeats：0.999 拍处起音向下取整到 grid（0.875），end 向上取整', () => {
+    // bpm120、phase0：0.4995s = 0.999 拍 → floor(0.999/0.125)=7 → 0.875 拍
+    const q = PT.quantizeBeats(0.4995, 1.2, 120, 0);
+    assert.ok(q, '返回量化区间');
+    assert.equal(q.startBeat, 0.875);
+    assert.equal(q.endBeat, 2.5, '1.2s=2.4 拍 → ceil(19.2)=20 → 2.5');
+  });
+  check('quantizeBeats：整格点不下压 / grid 参数 / 最小时值 1×grid', () => {
+    // 0.5s = 恰好 1.0 拍：floor(8)=8 → 1.0，不被压到 0.875
+    assert.equal(PT.quantizeBeats(0.5, 1.2, 120, 0).startBeat, 1);
+    // 显式 grid=1/4：0.45s=0.9 拍 → floor(3.6)=3 → 0.75；1.1s=2.2 拍 → ceil(8.8)=9 → 2.25
+    const g4 = PT.quantizeBeats(0.45, 1.1, 120, 0, 0.25);
+    assert.equal(g4.startBeat, 0.75);
+    assert.equal(g4.endBeat, 2.25);
+    // 最小时值：end 紧贴 start 时 ceil−floor 恰好 1 格
+    const tight = PT.quantizeBeats(0.5, 0.50001, 120, 0);
+    assert.equal(tight.endBeat - tight.startBeat, 0.125, '≥ 1×grid（默认 1/8）');
+  });
+
+  // ---------- 智能扒谱 v2 第二期：noteEventsToSong 接线（估速/相位/1/8 量化/力度/重触发拆分） ----------
+  // 合成 events 不需要音频文件；imp._internal.noteEventsToSong 即页面同函数。
+  const imp = loadImport(L, PT);
+  check('noteEventsToSong v2：120BPM 合成事件 → tempo≈120、相位锚定、1/8 网格量化', () => {
+    const events = [];
+    for (let k = 0; k < 8; k++) {
+      events.push({ pitchMidi: 60, startTimeSeconds: k * 0.5, durationSeconds: 0.4, amplitude: 0.5 });
+    }
+    const song = imp._internal.noteEventsToSong(events, '测试', 120, { includeVelocity: true });
+    // tempo = 60000/估得 BPM；120±2 → 491.8..508.5ms
+    assert.ok(song.tempo >= 491.8 && song.tempo <= 508.5, 'tempo=' + song.tempo);
+    assert.equal(song.tempoFallback, false);
+    // 修订 d 置信度口径（2026-12-11）：覆盖率 1.0 × 峰显著度 ~0.5 → ~0.5，
+    // 高于 import.js 的 0.35 低置信回落线（旧口径 0.82 的 >0.5 断言不再适用）。
+    assert.ok(song.tempoConfidence >= 0.4, 'confidence=' + song.tempoConfidence);
+    // 相位 = 0（起音全在 0.5s 倍数上）；网格 1/8 拍：第 j 个音恰起于第 j 拍（间隙 = 休止 0.125）
+    let pos = 0, j = 0;
+    for (const item of song.notes) {
+      if (item[0] === null) { pos += item[2]; continue; }
+      assert.equal(item[0] + item[1], 'C4');
+      assert.ok(Math.abs(pos - j) < 1e-6, 'note ' + j + ' start=' + pos);
+      pos += item[2];
+      j++;
+    }
+    assert.equal(j, 8, '8 个旋律音');
+    assert.ok(Math.abs(song.notes[0][2] - 0.875) < 1e-9, 'dur=' + song.notes[0][2] + '（0.4s=0.8 拍上取整到 1/8 网格）');
+    // 网格锚定相位：首个音位在相位 0 → beat0AudioSec = 0（不再是「第一个音的原始秒」）
+    assert.ok(Math.abs(song.beat0AudioSec - 0) < 1e-9, 'beat0AudioSec=' + song.beat0AudioSec);
+    // 力度：全曲同幅 → 归一化 1 → 127；休止保持三元
+    assert.equal(song.notes[0][3], 127);
+    const rest = song.notes.find((n) => n[0] === null);
+    assert.ok(rest && rest.length === 3, '休止三元（无力度元）');
+  });
+  check('noteEventsToSong v2：起音不足/低置信 → tempo 回落 120 且置 tempoFallback', () => {
+    const events = [
+      { pitchMidi: 64, startTimeSeconds: 0.2, durationSeconds: 0.3, amplitude: 0.4 },
+      { pitchMidi: 67, startTimeSeconds: 1.1, durationSeconds: 0.3, amplitude: 0.4 },
+      { pitchMidi: 71, startTimeSeconds: 2.4, durationSeconds: 0.3, amplitude: 0.4 }
+    ];
+    const song = imp._internal.noteEventsToSong(events, '稀疏', 120, { includeVelocity: true });
+    assert.equal(song.tempo, 500, '回落 120BPM → beatMs 500');
+    assert.equal(song.tempoFallback, true);
+    assert.equal(song.tempoConfidence, 0);
+    // 相位锚定 + 整体平移：谱面 0 拍 = 最早量化音位（首条为音符，无前导静默）
+    assert.ok(song.notes[0][0] !== null, '首条为音符');
+    for (const item of song.notes) {
+      if (item[0] !== null) assert.ok(item[3] >= 1 && item[3] <= 127, '力度 1–127');
+    }
+  });
+  check('noteEventsToSong v2：同音重触发拆分（gap<0.04s 且后段≥0.09s → 前音保持自然终点；否则照 v1 连接）', () => {
+    // v1 的「小 gap 连接」= prev.end 延到后音起点后仍 push 两音（bundle 实勘
+    // noteFramesToTime 是纯映射不合并）——所以「拆成两音」的可观察语义是：
+    // 合格对的前音不再延伸吞掉 gap，两音各保留自然时值。
+    const mk = (durB) => ([
+      { pitchMidi: 60, startTimeSeconds: 0, durationSeconds: 0.5, amplitude: 0.5 },
+      { pitchMidi: 60, startTimeSeconds: 0.52, durationSeconds: durB, amplitude: 0.5 }
+    ]);
+    // 拆：gap 0.02<0.04 且后段 0.12≥0.09 → 前音尾保持 0.5（自然终点）
+    const splitMono = imp._internal.monoFromEvents(mk(0.12));
+    assert.equal(splitMono.length, 2, '合格对保留两音');
+    assert.ok(Math.abs(splitMono[0].end - 0.5) < 1e-9, '前音自然终点 end=' + splitMono[0].end);
+    assert.ok(Math.abs(splitMono[1].start - 0.52) < 1e-9 && Math.abs(splitMono[1].end - 0.64) < 1e-9, '后音自持时值');
+    // 不拆：后段 0.05s < 0.09 → 照 v1 连接：前音尾延到后音起点（仍两音）
+    const joinedMono = imp._internal.monoFromEvents(mk(0.05));
+    assert.equal(joinedMono.length, 2, 'v1 连接语义仍 push 两音');
+    assert.ok(Math.abs(joinedMono[0].end - 0.52) < 1e-9, '前音尾延到后音起点 end=' + joinedMono[0].end);
+    // 不同音的小 gap：照旧连接（拆分只限同音）
+    const diffMono = imp._internal.monoFromEvents([
+      { pitchMidi: 60, startTimeSeconds: 0, durationSeconds: 0.5, amplitude: 0.5 },
+      { pitchMidi: 64, startTimeSeconds: 0.52, durationSeconds: 0.3, amplitude: 0.5 }
+    ]);
+    assert.ok(Math.abs(diffMono[0].end - 0.52) < 1e-9, '不同音小 gap 照 v1 连接');
+  });
+  check('noteEventsToSong v2：amplitude 归一化 → 1–127 第 4 元；缺 amplitude 省略；开关缺省关', () => {
+    const song = imp._internal.noteEventsToSong([
+      { pitchMidi: 60, startTimeSeconds: 0, durationSeconds: 0.3, amplitude: 0.25 },
+      { pitchMidi: 64, startTimeSeconds: 0.6, durationSeconds: 0.3, amplitude: 0.5 },
+      { pitchMidi: 67, startTimeSeconds: 1.2, durationSeconds: 0.3 }   // 无 amplitude
+    ], '力度', 120, { includeVelocity: true });
+    const pitched = song.notes.filter((n) => n[0] !== null);
+    assert.equal(pitched[0][3], 64, '0.25/0.5 归一化 0.5 → 1+126×0.5=64');
+    assert.equal(pitched[1][3], 127, '最大幅 → 127');
+    assert.equal(pitched[2].length, 3, '缺 amplitude 的音省略第 4 元');
+    // 开关缺省关：notes 全部三元（MIDI 导入路径不受影响的同一保证）
+    const off = imp._internal.noteEventsToSong([
+      { pitchMidi: 60, startTimeSeconds: 0, durationSeconds: 0.3, amplitude: 0.5 },
+      { pitchMidi: 64, startTimeSeconds: 0.6, durationSeconds: 0.3, amplitude: 0.25 }
+    ], '关', 120);
+    assert.ok(off.notes.every((n) => n.length === 3), '缺省 includeVelocity=false');
+  });
+  check('noteEventsToSong v2：practice-tools 缺失时退化（兜底 120/锚 t=0/内联同式量化，不假装估过速）', () => {
+    const impBare = loadImport(L, null);   // 沙箱不注入 LuoyinPractice
+    const events = [];
+    for (let k = 0; k < 8; k++) {
+      events.push({ pitchMidi: 60, startTimeSeconds: k * 0.5, durationSeconds: 0.4, amplitude: 0.5 });
+    }
+    const song = impBare._internal.noteEventsToSong(events, '裸沙箱', 120, { includeVelocity: true });
+    assert.equal(song.tempo, 500, '无 PT → 兜底 120BPM → beatMs 500');
+    assert.equal(song.tempoFallback, true);
+    assert.equal(song.tempoConfidence, 0);
+    assert.ok(Math.abs(song.beat0AudioSec - 0) < 1e-9, '相位缺省锚 t=0');
+    // 内联回退量化与 quantizeBeats 同式：0.4s=0.8 拍上取整 → 时值 0.875
+    let j = 0;
+    for (const item of song.notes) {
+      if (item[0] === null) continue;
+      assert.ok(Math.abs(item[2] - 0.875) < 1e-9, 'dur=' + item[2]);
+      j++;
+    }
+    assert.equal(j, 8, '8 个旋律音');
+  });
+
   const songs = loadSongs(L);
   check('曲库数量 91', () => assert.equal(songs.length, 91));
   check('曲库分类齐全', () => {
@@ -776,13 +997,13 @@ export async function run() {
     }
   });
 
-  const imp = loadImport(L);
   check('MIDI 导入解析', () => {
     const buf = readFileSync(join(root, 'tests/fixtures/c-major.mid'));
     const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     const song = imp.parseMidiBuffer(ab, 'c-major.mid');
     assert.equal(song.imported, true);
     assert.ok(song.notes.filter((n) => n[0]).length === 8, 'note count');
+    assert.ok(song.notes.every((n) => n.length === 3), 'MIDI 导入路径不带力度元（includeVelocity 缺省关）');
     const firstTwo = song.notes.filter((n) => n[0]).slice(0, 2).map((n) => [n[0], n[1]]);
     assert.equal(JSON.stringify(firstTwo), JSON.stringify([['C', 4], ['D', 4]]));
   });

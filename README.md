@@ -19,7 +19,7 @@
 - 🏆 **成果卡与个人最佳**：结算显示等级环、Perfect/Good/Miss 四格统计与节奏分布带，记录这首曲子该难度下的个人最佳；有 Miss 时可「从错处再练」，从第一个 Miss 的整拍位重开。
 - 🎧 **本地音频伴奏**：导入 mp3 / wav / m4a / ogg / flac，播放 / 循环 / 调速 / 音量，全部在浏览器内处理，不上传。
 - 🎼 **MIDI 导入**：拖入 `.mid` / `.midi`，自动提取主旋律并生成可练习谱。
-- ✨ **智能扒谱**：基于 Spotify Basic Pitch，在浏览器内把独奏/清唱音频识别成可练习旋律（首次需加载约 1 MB 模型）。
+- ✨ **智能扒谱**：基于 Spotify Basic Pitch，在浏览器内把独奏/清唱音频识别成可练习旋律（首次需加载约 1 MB 模型）。识别后从起音自动估计 BPM 与首拍相位、按真实拍点做 1/8 拍网格量化（不再写死 120BPM）；结果面板支持识别 BPM ±1 微调、「试听旋律」、「跟着音乐点拍」重锚定，节拍不明显或主旋律不突出时会给出提示；点「▶ 跟原曲练习」会自动把与扒谱同一段的音频载入伴奏 dock 并从相位处对齐播放（也可先在「音频伴奏」tab 预载）——扒谱结果与原曲音频同速对齐（谱面拍位由媒体时钟驱动：音频暂停谱面暂停、播完即收尾，退出后恢复自走时钟），演奏速率滑杆同步媒体速率。
 - 📱 **PWA / App**：可安装到桌面/手机，二次打开离线可用。页面顶部介绍栏的「安装 App」在 Chrome/Edge 直接拉起系统安装提示，其他浏览器会打开**分平台指引弹层**（Windows / 安卓 / iPhone·iPad / Mac 四个标签，自动识别当前平台与浏览器，微信内置浏览器给出「在浏览器打开」引导，详见下文「安装到桌面 / 主屏幕」）。
 - 🤖 **Android APK**：`tools/build-apk.py` 不打 Gradle，直接把 `site/` 打进 WebView 壳；产物 `output/luoyin-v5.0-debug.apk`（约 1 MB，离线可弹、锁定横屏）。详见 `../tools/android/README.md`。
 - 🧩 **原生微信小程序**：`miniprogram-native/` 用 canvas + `wx.createWebAudioContext` 重写，个人主体可用，不依赖 web-view 与备案域名；91 首曲库、自由弹奏、演奏判定、收藏与分享。详见 `miniprogram-native/README.md`。
@@ -100,8 +100,8 @@ site/
 ### 测试
 
 ```powershell
-node site/tests/unit.mjs      # 46 项：音高 / 音名 / 键位 / 曲库 / 旋律开头回归 / manifest / MIDI / 预备拍计划 / SMF 编码（含 v4.24 MIDI v2：轨名/音色/CC64）/ WAV 编码与 webm 补丁 / Take 库封装 / 波形峰值·静音检测·导出处理链
-python tools/e2e.py           # 210 项用例定义（Playwright + 本机 Chrome；v4.23 录音棚核心重构新增 Take 库/电平表/干录音路由，v4.24 新增 MIDI v2 对拍——用例定义静态计数，环境不支持的能力记 NOT TESTED 不误报，未在本步实跑）
+node site/tests/unit.mjs      # 62 项：音高 / 音名 / 键位 / 曲库 / 旋律开头回归 / manifest / MIDI / 预备拍计划 / SMF 编码（含 v4.24 MIDI v2：轨名/音色/CC64）/ WAV 编码与 webm 补丁 / Take 库封装 / 波形峰值·静音检测·导出处理链 / 节拍引擎（估 BPM·相位·量化·点拍）/ 扒谱接线（noteEventsToSong v2）
+python tools/e2e.py           # 195 项用例定义（Playwright + 本机 Chrome；v4.23 录音棚核心重构新增 Take 库/电平表/干录音路由，v4.24 新增 MIDI v2 对拍，v4.25 新增扒谱结果面板与跟原曲练习——用例定义静态计数，环境不支持的能力记 NOT TESTED 不误报，未在本步实跑）
 node tools/e2e-pitch.mjs      # 32 项：音高专项（纯 CDP，逐键频率 / 参考音 / 交互）
 ```
 
