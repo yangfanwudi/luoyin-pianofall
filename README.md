@@ -32,7 +32,7 @@
 
 ## 截图
 
-![落音 PianoFall 封面：键床与「让不会弹钢琴的人，也能弹出一首像样的曲子」](assets/og-image.png)
+![落音 PianoFall 封面：键床与「让不会弹钢琴的人，也能弹出一首像样的曲子」](https://cdn.jsdelivr.net/gh/yangfanwudi/luoyin-pianofall@a1ffb974dc61632c13bbe3a990d623562149fa16/assets/og-image.png)
 
 > 当前为仓库内置的 OG 封面图（1200×630，`assets/og-image.png`）。应用本体是纯交互界面，运行界面请访问在线地址体验；`assets/` 目录另含 PWA 图标（192/512/maskable）与 favicon。
 
